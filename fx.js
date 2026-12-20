@@ -15,23 +15,17 @@ export function createFx(canvas, glowCanvas, mobile) {
   const img = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
   const vid = src => { const v = document.createElement('video'); Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: 'auto' }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); return v; };
   // the aisle: Kriti & Pulkit walking towards us down its centre, Deepika & Ranveer a few steps behind
-  const PK = { im: img('media/portal/pk-walk.webp'), u: .418, v: .885, h: .31, depth: 2.1 };
-  const DRW = { im: img('media/portal/dr-walk.webp'), u: .582, v: .79, h: .222, depth: 1.6 };
+  const PK = { contact: img('media/portal/pk-walk-contact.webp'), im: img('media/portal/pk-walk.webp'), u: .418, v: .885, h: .31, depth: 2.1 };
+  const DRW = { contact: img('media/portal/dr-walk-contact.webp'), im: img('media/portal/dr-walk.webp'), u: .54, v: .845, h: .25, depth: 1.85 };   // on the runner's right half (.43–.585 here)
   // the mandap waits for the next couple: a bride and a groom of light, seated on the divans either side of the fire
   // (a full-frame mask in the mandap's own coordinates; phones see only the centre, the fire)
   const SOULS = mobile ? null : img('media/portal/mandap-souls.webp');
   const FIRE = { u: .503, base: .80, w: .072, vid: vid('media/fx/havan.mp4') };
   const ok = i => i.complete && i.naturalWidth;
-  /* the silhouette of a cut-out in shadow colour, for contact shadows that follow the feet and hem exactly */
-  const shadeOf = im => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgb(46,32,22)'; x.fillRect(0, 0, c.width, c.height); return c; };
-  /* ground a figure: the floor darkens where it meets them, and the low sun behind throws a short soft shadow towards us */
+  /* ground a figure: the floor darkens just where each foot and hem meets it */
   const ground = (q, x, y, w, h, a) => {
-    if (!q.shade) q.shade = shadeOf(q.im);
-    const foot = y - h * .012;                                              // the soles, just above the cut-out's soft lower edge
-    ctx.save(); ctx.globalAlpha = a * .6; ctx.filter = `blur(${Math.max(1, h * .004).toFixed(1)}px)`;
-    ctx.translate(x, foot); ctx.scale(1, -.028); ctx.drawImage(q.shade, -w / 2, -h, w, h); ctx.restore();
-    ctx.save(); ctx.globalAlpha = a * .2; ctx.filter = `blur(${Math.max(2, h * .014).toFixed(1)}px)`;
-    ctx.translate(x, foot); ctx.transform(1, 0, .1, -.13, 0, 0); ctx.drawImage(q.shade, -w / 2, -h, w, h); ctx.restore();
+    if (!ok(q.contact)) return;                                             // a thin darkening under each foot and hem, along their own contour
+    ctx.save(); ctx.filter = 'none'; ctx.globalAlpha = a * .55; ctx.drawImage(q.contact, x - w / 2, y - h, w, h); ctx.restore();
   };
   /* a silhouette filled with warm light, brightest at the heart, fading to a gold edge */
   const lightOf = im => {
