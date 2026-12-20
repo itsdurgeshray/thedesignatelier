@@ -15,8 +15,8 @@ export function createFx(canvas, glowCanvas, mobile) {
   const img = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
   const vid = src => { const v = document.createElement('video'); Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: 'auto' }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); return v; };
   // the aisle: Kriti & Pulkit walking towards us down its centre, Deepika & Ranveer a few steps behind
-  const PK = { im: img('media/portal/pk-walk.webp'), u: .435, v: .885, h: .31 };
-  const DRW = { im: img('media/portal/dr-walk.webp'), u: .556, v: .835, h: .265 };
+  const PK = { im: img('media/portal/pk-walk.webp'), u: .418, v: .885, h: .31, depth: 2.1 };
+  const DRW = { im: img('media/portal/dr-walk.webp'), u: .582, v: .79, h: .222, depth: 1.6 };
   // the mandap waits for the next couple: a bride and a groom of light, seated on the divans either side of the fire
   // (a full-frame mask in the mandap's own coordinates; phones see only the centre, the fire)
   const SOULS = mobile ? null : img('media/portal/mandap-souls.webp');
@@ -49,17 +49,25 @@ export function createFx(canvas, glowCanvas, mobile) {
   const dim = r => (r.b < .99 ? `brightness(${r.b.toFixed(3)})` : 'none');
 
   function aisle(r, Pw) {
-    // both couples stand on the runner, nearer the camera than the arch: as it flies in they grow, part
-    // to either side and slide past it, fading only as it crosses them
-    const near = r.w / r.rw;
+    // both couples stand on the runner at a fixed place, nearer the camera than the arch. While the aisle is
+    // seen through the gate they are simply part of the photograph. Once the camera walks the aisle, they obey
+    // real perspective: the photograph is at distance 1, the couples at 1/DEPTH, so as the camera advances
+    // they grow faster than everything behind them and spread away from the point it is walking towards,
+    // until it passes between them.
     if (smooth(.1, .2, Pw) > 0) {
+      const s = r.w / r.rw, walking = !r.clip && s > 1;
+      const cx = r.x + .5 * r.w, cy = r.y + .569 * r.h;                   // the arch the camera walks towards
+      const travel = walking ? 1 - 1 / s : 0;                             // how far the camera has come, in photo depths
       ctx.save(); clipTo(r); ctx.filter = dim(r);
       [DRW, PK].forEach(q => {
         if (!ok(q.im)) return;
-        const p = at(r, q.u, q.v, .55), pass = Math.max(0, near - 1), side = q.u < .5 ? -1 : 1;
-        const h = q.h * r.h * (p.k / r.w), w = h * q.im.naturalWidth / q.im.naturalHeight;
-        const x = p.x + side * pass * W * .22, y = p.y + pass * H * .05;
-        ctx.globalAlpha = smooth(.1, .2, Pw) * r.a * (1 - smooth(1.9, 2.8, near));
+        const near = 1 - travel * q.depth;                                // remaining distance to the couple
+        if (near <= .08) return;
+        const f = (1 / near) / s;                                         // their growth beyond the photograph's
+        const px = r.x + q.u * r.w, py = r.y + q.v * r.h;
+        const x = cx + (px - cx) * f, y = cy + (py - cy) * f;
+        const h = q.h * r.h * f, w = h * q.im.naturalWidth / q.im.naturalHeight;
+        ctx.globalAlpha = smooth(.1, .2, Pw) * r.a * smooth(.08, .3, near);
         ctx.drawImage(q.im, x - w / 2, y - h, w, h);
       });
       ctx.restore(); ctx.filter = 'none'; ctx.globalAlpha = 1;
