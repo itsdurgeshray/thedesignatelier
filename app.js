@@ -65,7 +65,7 @@ async function start() {
   let P = 0, last = performance.now(), locked = false, navigating = false;
 
   function loop(t) {
-    const dt = Math.min(.05, (t - last) / 1000); last = t;
+    const dt = Math.min(.1, (t - last) / 1000); last = t;
     lenis.raf(t);
     const y = scrollY;
     const target = clamp((y - walk.offsetTop) / walkLen());

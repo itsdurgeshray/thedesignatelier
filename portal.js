@@ -36,7 +36,7 @@ const DOOR = [.045, .14];
 
 export function createPortal(canvas, { scenes, doors, sky, title, mobile, onAsset }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(5.5e6 / (innerWidth * innerHeight))));
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setClearColor(0x000000, 0);
   const scene = new THREE.Scene();
@@ -73,7 +73,7 @@ export function createPortal(canvas, { scenes, doors, sky, title, mobile, onAsse
     if (i === 0) {
       const fw = Math.max(W, H * (W < 761 ? .62 : .74) * 16 / 9), fh = fw * 9 / 16;
       // on wide screens let the steps run off the bottom, so the sky above the roofline stays open
-      const lift = W < 761 ? 0 : Math.min(fh * .09, Math.max(0, fh - H) * .9);
+      const lift = W < 761 ? 0 : fh * .13;                       // the steps run off the bottom: room for the sky and the title
       return { x: (W - fw) / 2, y: H - fh + lift, w: fw, h: fh };
     }
     const fw = Math.max(W, H * 16 / 9), fh = fw * 9 / 16;

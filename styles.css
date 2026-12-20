@@ -67,7 +67,7 @@ figure{margin:0}
 .still #fx-canvas,.still #glow-canvas{display:none}
 .walk-still{object-fit:cover;object-position:50% 100%}
 .motion .walk-still{display:none}
-.walk-title{position:absolute;left:0;top:0;margin:0;white-space:nowrap;font-size:clamp(48px,min(5.4vw,10.5vh),112px);line-height:.95;letter-spacing:-.02em;color:#2b3a2f;color:var(--ink);transform-origin:50% 50%;will-change:transform,opacity;text-align:center}
+.walk-title{position:absolute;left:0;top:0;margin:0;white-space:nowrap;font-size:clamp(48px,min(6vw,11.5vh),116px);line-height:.95;letter-spacing:-.02em;color:#2b3a2f;color:var(--ink);transform-origin:50% 50%;will-change:transform,opacity;text-align:center}
 .wt{display:inline-block;overflow:hidden;padding-bottom:.08em}
 .wt>span{display:inline-block;transform:translateY(105%);transition:transform 1.6s var(--ease)}
 .ready .wt>span{transform:none}

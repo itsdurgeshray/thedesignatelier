@@ -23,7 +23,7 @@ const at = (seg, q) => SEG[seg][0] + (SEG[seg][1] - SEG[seg][0]) * q;
 /* ---------------- making: paper, ink, structure, flowers ---------------- */
 function createMaking(canvas, mobile) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));          // the canvas is 130% of the screen
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25, Math.sqrt(4e6 / (innerWidth * innerHeight * 1.69))));          // the canvas is 130% of the screen
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const L = new THREE.TextureLoader();
   const T = n => { const t = L.load(`media/portal/${n}${mobile ? '-m' : ''}.webp`); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; };
@@ -93,7 +93,7 @@ function createMaking(canvas, mobile) {
 
 /* ---------------- the gallery: an arcade of the palace ---------------- */
 const EXHIBITS = [
-  { bay: 'bay', img: 'media/s1-a.webp', no: 'No. 01', name: 'Kriti Kharbanda & Pulkit Samrat', line: 'ITC Grand Bharat, March 2024. A mandap with a roof of glass.' },
+  { bay: 'bay', img: 'media/pk-closeup.webp', no: 'No. 01', name: 'Kriti Kharbanda & Pulkit Samrat', line: 'ITC Grand Bharat, March 2024. A mandap with a roof of glass.' },
   { bay: 'bay-wide', img: 'media/dr-konkani.webp', no: 'No. 02', name: 'Deepika Padukone & Ranveer Singh', line: 'The Konkani ceremony, Lake Como, November 2018.' },
   { bay: 'bay', img: 'media/s3-a.webp', no: 'No. 03', name: 'Crimson & gold, after dark', line: 'A domed mandap lit like a jewel box.' },
   { bay: 'bay-wide', img: 'media/hero-mandap.webp', no: 'No. 04', name: 'The pergola of petals', line: 'A garden ceremony beneath crystal.' },
@@ -111,11 +111,10 @@ function createGallery(meta, mobile) {
   bays.forEach(ex => {
     const el = document.createElement('div'); el.className = 'bay'; el.style.aspectRatio = String(ratio);
     const hb = meta[ex.bay];
-    const box = hb && { left: hb[0] * 100 + .3 + '%', top: hb[1] * 100 + .3 + '%', width: (hb[2] - hb[0]) * 100 - .6 + '%', height: (hb[3] - hb[1]) * 100 - .6 + '%' };
+    const box = hb && { left: hb[0] * 100 - .8 + '%', top: hb[1] * 100 - .6 + '%', width: (hb[2] - hb[0]) * 100 + 1.6 + '%', height: (hb[3] - hb[1]) * 100 + 1.2 + '%' };
     if (ex.img) { const im = document.createElement('img'); im.className = 'pic'; im.src = ex.img; im.alt = ''; im.decoding = 'async'; Object.assign(im.style, box); el.append(im); }
     if (ex.velvet) { const v = document.createElement('div'); v.className = 'velvet'; Object.assign(v.style, box); const b = document.createElement('b'); b.textContent = ex.velvet[0]; v.append(b); ex.velvet.slice(1).forEach(t => { const sp = document.createElement('span'); sp.textContent = t; v.append(sp); }); el.append(v); }
     const wall = document.createElement('img'); wall.className = 'wall'; wall.src = `media/portal/${ex.bay}${mobile || !/open|letter/.test(ex.bay) ? '-m' : ''}.webp`; wall.alt = ''; wall.decoding = 'async'; el.append(wall);
-    if (!ex.blank) { const pl = document.createElement('p'); pl.className = 'plate'; pl.textContent = ex.no; pl.style.top = (hb[3] * 100 + 4) + '%'; el.append(pl); }
     strip.append(el);
   });
   return { strip, ratio };
@@ -133,7 +132,8 @@ function createEarth(canvas, mobile) {
   const sat = img(`media/portal/sat-palace${mobile ? '-m' : ''}.webp`), cloud = img(`media/portal/clouds${mobile ? '-m' : ''}.webp`);
   let layers = [];
   fetch('media/earth/earth.json').then(r => r.json()).then(m => { layers = ['far', 'mid', 'near', 'lake'].filter(k => m[k]).map(k => ({ im: img(`media/earth/${k}.webp`), box: m[k] })); });
-  const resize = () => { const d = Math.min(devicePixelRatio, 1.5); canvas.width = canvas.clientWidth * d; canvas.height = canvas.clientHeight * d; };
+  const dpr = () => Math.min(devicePixelRatio, 1.5, Math.sqrt(3.2e6 / (innerWidth * innerHeight)));
+  const resize = () => { const d = dpr(); canvas.width = canvas.clientWidth * d; canvas.height = canvas.clientHeight * d; };
   resize(); addEventListener('resize', resize);
   const CX = .92;                                      // E–W squeeze of the plate carrée at these latitudes
   const FOOT = .016;                                   // the palace photograph spans this many degrees
@@ -144,7 +144,7 @@ function createEarth(canvas, mobile) {
   /* Z: log of the view width in degrees. cen: [lon, lat]. pins: 0..1 */
   return (Z, cen, pins, dt) => {
     t += dt;
-    const d = Math.min(devicePixelRatio, 1.5), W = canvas.width, H = canvas.height;
+    const d = dpr(), W = canvas.width, H = canvas.height;
     const V = Math.exp(Z), k = W / V;                                  // px per degree
     const X = lon => W / 2 + (lon - cen[0]) * k * CX, Y = lat => H / 2 - (lat - cen[1]) * k;
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -235,7 +235,7 @@ export function createWorld({ mobile, meta }) {
   const drawEarth = createEarth(earthCanvas, mobile);
   const gal = createGallery(meta, mobile), galEl = $('.gal'), cap = $('#galCap'), capNo = $('#galNo'), capName = $('#galName'), capLine = $('#galLine');
   const letter = $('#letter'), lines = $$('#letter [data-l]'), blur = $('#vblurN');
-  let shown = -1, riseT = 0, riseDir = 0, pinT = 0;
+  let shown = -1, riseT = 0, riseDir = 0, pinT = 0, letT = 0;
   const ho = meta['bay-open'], pb = meta.paper;
 
   return (P, dt, nav) => {
@@ -294,7 +294,7 @@ export function createWorld({ mobile, meta }) {
       courtX = (holeSX - W / 2) * .55;
       const courtY = (holeSY - H / 2) * .25 * back;
       // never let the opening show past the courtyard's edge
-      const hx0 = tx + (OPEN + ho[0]) * bw * z, hx1 = tx + (OPEN + ho[2]) * bw * z, hy0 = ty + ho[1] * H * z, hy1 = ty + ho[3] * H * z;
+      const hx0 = Math.max(0, tx + (OPEN + ho[0]) * bw * z), hx1 = Math.min(W, tx + (OPEN + ho[2]) * bw * z), hy0 = Math.max(0, ty + ho[1] * H * z), hy1 = Math.min(H, ty + ho[3] * H * z);
       const cxs = W / 2 + courtX, cys = H / 2 + courtY;
       courtS = Math.max(courtS, 2.04 * Math.max(cxs - hx0, hx1 - cxs) / W, 2.04 * Math.max(cys - hy0, hy1 - cys) / H);
       makingCanvas.style.transform = `translate3d(${courtX}px,${courtY}px,0) scale(${courtS / 1.3})`;
@@ -307,7 +307,8 @@ export function createWorld({ mobile, meta }) {
       // the letter, set on the paper the camera is reading
       const lx = tx + (LETTER + pb[0]) * bw * z, ly = ty + pb[1] * H * z, lw = (pb[2] - pb[0]) * bw * z, lh = (pb[3] - pb[1]) * H * z;
       letter.style.cssText = `left:${lx}px;top:${ly}px;width:${lw}px;height:${lh}px;--u:${lw / 100}px;opacity:${smooth(.12, .3, l)}`;
-      lines.forEach(el => { const s = smooth(+el.dataset.l, +el.dataset.l + .09, l); el.style.opacity = s; el.style.filter = s < .99 ? `blur(${(1 - s) * 6}px)` : 'none'; el.style.transform = `translateY(${(1 - s) * .5}em)`; });
+      letT = l > .3 ? letT + dt : l < .22 ? 0 : letT;
+      lines.forEach((el, i) => { const s = smooth(.2 + i * .5, .2 + i * .5 + .9, letT); el.style.opacity = s; el.style.filter = s < .99 ? `blur(${(1 - s) * 6}px)` : 'none'; el.style.transform = `translateY(${(1 - s) * .5}em)`; });
     } else { cap.style.opacity = 0; cap.style.visibility = 'hidden'; makingCanvas.style.transform = 'scale(.7692)'; makingCanvas.style.visibility = P < SEG.gallery[0] ? 'visible' : 'hidden'; }
     makingCanvas.style.opacity = makingOn ? 1 : 0;
 
@@ -328,8 +329,8 @@ export function createWorld({ mobile, meta }) {
       const Z = lerp(Math.log(FOOT0(W, H)), Math.log(fin), climb);
       const cA = mobile ? [79, 18] : [84, 18.5], mz = smooth(.55, 1, climb);
       const cen = [lerp(RISE[0], cA[0], mz), lerp(RISE[1], cA[1], mz)];
-      pinT = riseT === 1 ? Math.min(1, pinT + dt / 2.6) : Math.max(0, pinT - dt * 2);
-      drawEarth(Z, cen, Math.max(smooth(.92, 1, riseT) * .15, pinT), dt);
+      pinT = riseT === 1 ? Math.min(1, pinT + dt / 1.4) : Math.max(0, pinT - dt * 2);
+      drawEarth(Z, cen, Math.max(smooth(.74, 1, riseT) * .7, pinT), dt);
     }
     if (fade) fade.style.opacity = smooth(.9, 1, mp);
     return { lock, land };

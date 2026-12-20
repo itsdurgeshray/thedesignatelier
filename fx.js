@@ -14,16 +14,26 @@ export function createFx(canvas, glowCanvas, mobile) {
   const gctx = glowCanvas.getContext('2d');          // light only: this canvas is screen-blended onto the photo
   const img = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
   const vid = src => { const v = document.createElement('video'); Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: 'auto' }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); return v; };
-  const PK = { im: img('media/portal/pk-walk.webp'), u: mobile ? .5 : .47, v: .795, h: .27 };
-  // Ranveer and Deepika on the two near divans, facing each other across the fire; the divans' front
-  // cushions are drawn back over their laps, where the photograph ends
+  // the aisle: Kriti & Pulkit walking towards us down its centre, Deepika & Ranveer a few steps behind
+  const PK = { im: img('media/portal/pk-walk.webp'), u: .435, v: .885, h: .31 };
+  const DRW = { im: img('media/portal/dr-walk.webp'), u: .556, v: .835, h: .265 };
+  // the mandap waits for the next couple: two figures of light on the divans, facing each other across
+  // the fire; the divans' front cushions are drawn back over their laps
   const SEAT = [{ im: img('media/portal/dr-ranveer.webp'), u: .257, v: .812, h: .205 }, { im: img('media/portal/dr-deepika.webp'), u: .742, v: .812, h: .205 }];
   const FRONT = img(`media/portal/mandap-front${mobile ? '-m' : ''}.webp`);
   const FIRE = { u: .503, base: .80, w: .072, vid: vid('media/fx/havan.mp4') };
   const ok = i => i.complete && i.naturalWidth;
+  /* a silhouette filled with warm light, brightest at the heart, fading to a gold edge */
+  const lightOf = im => {
+    const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in';
+    const g = x.createRadialGradient(c.width / 2, c.height * .42, 0, c.width / 2, c.height * .42, c.height * .7);
+    g.addColorStop(0, 'rgba(255,246,226,1)'); g.addColorStop(.55, 'rgba(255,214,150,.85)'); g.addColorStop(1, 'rgba(230,170,90,.55)');
+    x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); return c;
+  };
   const live = v => v.readyState >= 2;
   let W = 1, H = 1, d = 1, t = 0, playing = false;
-  const resize = () => { d = Math.min(devicePixelRatio, 1.5); W = canvas.clientWidth; H = canvas.clientHeight; [canvas, glowCanvas].forEach(c => { c.width = W * d; c.height = H * d; }); };
+  const resize = () => { d = Math.min(devicePixelRatio, 1.5, Math.sqrt(3.2e6 / (innerWidth * innerHeight))); W = canvas.clientWidth; H = canvas.clientHeight; [canvas, glowCanvas].forEach(c => { c.width = W * d; c.height = H * d; }); };
   resize(); addEventListener('resize', resize);
   const play = on => { if (on === playing) return; playing = on; on ? FIRE.vid.play().catch(() => {}) : FIRE.vid.pause(); };
 
@@ -39,28 +49,14 @@ export function createFx(canvas, glowCanvas, mobile) {
   const clipTo = (r, c = ctx) => { if (r.clip) { c.beginPath(); c.rect(r.clip[0], r.clip[1], r.clip[2] - r.clip[0], r.clip[3] - r.clip[1]); c.clip(); } };
   const dim = r => (r.b < .99 ? `brightness(${r.b.toFixed(3)})` : 'none');
 
-  /* a person cut from a photograph: a cast shadow from their own silhouette, then them */
-  function person(P, x, y, w, h, shadow, r, a) {
-    ctx.globalAlpha = a * shadow.a;
-    ctx.filter = `brightness(0) blur(${Math.max(2, h * shadow.blur).toFixed(1)}px)`;
-    ctx.save(); ctx.translate(x, y); ctx.transform(1, 0, shadow.skew, -shadow.len, 0, 0);
-    ctx.drawImage(P.im, -w / 2, -h, w, h); ctx.restore();
-    ctx.filter = dim(r); ctx.globalAlpha = a;
-    ctx.drawImage(P.im, x - w / 2, y - h, w, h);
-    ctx.filter = 'none'; ctx.globalAlpha = 1;
-  }
-
   function aisle(r, Pw) {
-    // Kriti & Pulkit stand on the runner, part of the photograph: they move with it, and fade as the camera nears the arch
+    // both couples stand on the runner, part of the photograph: they move with it, and fade as the camera nears the arch
     const near = r.w / r.rw;
-    const show = smooth(.1, .2, Pw) * (1 - smooth(1.12, 1.45, near));
-    if (show > 0 && ok(PK.im)) {
-      const p = at(r, PK.u, PK.v, 0);
-      const h = PK.h * r.h, w = h * PK.im.naturalWidth / PK.im.naturalHeight;
-      ctx.save(); clipTo(r);
-      // the low sun is behind them: their shadows reach towards the camera
-      person(PK, p.x, p.y, w, h, { a: .2, blur: .012, len: .34, skew: .1 }, r, show * r.a);
-      ctx.restore();
+    const show = smooth(.1, .2, Pw) * (1 - smooth(1.12, 1.45, near)) * r.a;
+    if (show > 0) {
+      ctx.save(); clipTo(r); ctx.filter = dim(r); ctx.globalAlpha = show;
+      [DRW, PK].forEach(q => { if (!ok(q.im)) return; const p = at(r, q.u, q.v, 0), h = q.h * r.h, w = h * q.im.naturalWidth / q.im.naturalHeight; ctx.drawImage(q.im, p.x - w / 2, p.y - h, w, h); });
+      ctx.restore(); ctx.filter = 'none'; ctx.globalAlpha = 1;
     }
     // petals, near and far
     const pa = smooth(.12, .2, Pw) * (1 - smooth(.6, .66, Pw));
@@ -108,13 +104,20 @@ export function createFx(canvas, glowCanvas, mobile) {
     gctx.globalCompositeOperation = 'lighter';
     if (live(FIRE.vid)) { gctx.globalAlpha = lum; gctx.drawImage(FIRE.vid, f.x - fw / 2, f.y - fh * .97, fw, fh); }
     gctx.restore();
-    // Ranveer and Deepika on the divans, part of the photograph like the fire they face
-    const seat = a * (1 - smooth(1.12, 1.45, r.w / r.rw));
+    // the next couple, in light: seated where the bride and groom will sit, breathing softly
+    const seat = a * (1 - smooth(1.12, 1.45, r.w / r.rw)) * Math.min(1, r.b);
     if (seat > 0 && SEAT.every(q => ok(q.im)) && ok(FRONT)) {
-      ctx.filter = dim(r); ctx.globalAlpha = seat;
-      SEAT.forEach(q => { const p = at(r, q.u, q.v, 0), h = q.h * r.h, w = h * q.im.naturalWidth / q.im.naturalHeight; ctx.drawImage(q.im, p.x - w / 2, p.y - h, w, h); });
-      ctx.drawImage(FRONT, r.x, r.y, r.w, r.h);
-      ctx.filter = 'none'; ctx.globalAlpha = 1;
+      SEAT.forEach(q => { if (!q.light) q.light = lightOf(q.im); });
+      gctx.save(); clipTo(r, gctx);
+      const breathe = .82 + .18 * Math.sin(t * 1.3);
+      SEAT.forEach((q, i) => {
+        const p = at(r, q.u, q.v, 0), h = q.h * r.h, w = h * q.im.naturalWidth / q.im.naturalHeight;
+        gctx.globalAlpha = seat * .85 * breathe; gctx.filter = `blur(${(h * .035).toFixed(1)}px)`; gctx.drawImage(q.light, p.x - w / 2, p.y - h, w, h);
+        gctx.globalAlpha = seat * .7 * (breathe + .1 * Math.sin(t * 2.1 + i)); gctx.filter = `blur(${(h * .004).toFixed(1)}px)`; gctx.drawImage(q.light, p.x - w / 2, p.y - h, w, h);
+      });
+      gctx.filter = 'none'; gctx.globalAlpha = 1;
+      gctx.globalCompositeOperation = 'destination-out'; gctx.drawImage(FRONT, r.x, r.y, r.w, r.h);   // behind the divans' front cushions
+      gctx.restore();
     }
     ctx.restore();
   }
