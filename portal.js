@@ -21,6 +21,8 @@ void main(){
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const ease = t => t * t * (3 - 2 * t);
 const smooth = (a, b, v) => ease(clamp((v - a) / (b - a)));
+/* write a style only when it changes: no needless style recalculation, frame after frame */
+const sty = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } };
 
 /* the walk, in scroll progress */
 export const TIMELINE = [
@@ -149,12 +151,12 @@ export function createPortal(canvas, { scenes, doors, sky, title, mobile, onAsse
     // sky and the title live behind the facade, moving with it
     if (k === 0) {
       const sk = 1 + (s - 1) * .08;
-      sky.style.transform = `translate3d(${(ax - hole.cx) * .08}px, ${(ay - hole.cy) * .3}px, 0) scale(${sk})`;
-      sky.style.opacity = 1;
+      sty(sky, 'transform', `translate3d(${(ax - hole.cx) * .08}px, ${(ay - hole.cy) * .3}px, 0) scale(${sk})`);
+      sty(sky, 'opacity', 1);
       const tx = mapX(R.x + .5 * R.w), ty = mapY(W < 761 ? R.y + .1 * R.h : (64 + R.y + .263 * R.h) / 2);   // centred in the sky between header and roofline
-      title.style.transform = `translate3d(${tx}px, ${ty}px, 0) translate(-50%, -50%) scale(${s / s0})`;
-      title.style.opacity = 1 - smooth(1.04, 1.5, s);
-    } else { sky.style.opacity = 0; title.style.opacity = 0; }
+      sty(title, 'transform', `translate3d(${tx}px, ${ty}px, 0) translate(-50%, -50%) scale(${s / s0})`);
+      sty(title, 'opacity', 1 - smooth(1.04, 1.5, s));
+    } else { sty(sky, 'opacity', 0); sty(title, 'opacity', 0); }
 
     Object.values(L).forEach(m => (m.material.uniforms.uTime.value = time));
     renderer.render(scene, cam);

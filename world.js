@@ -13,6 +13,8 @@ const smooth = (a, b, v) => ease(clamp((v - a) / (b - a)));
 const lerp = (a, b, t) => a + (b - a) * t;
 const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
+/* write a style only when it changes: no needless style recalculation, frame after frame */
+const sty = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } };
 
 /* lengths in viewport heights; the film's height in styles.css is their sum + 100vh */
 const LEN = { walk: 972, making: 520, gallery: 820, letter: 300, rise: 60, map: 170 };
@@ -112,12 +114,14 @@ function createGallery(meta, mobile) {
     const el = document.createElement('div'); el.className = 'bay'; el.style.aspectRatio = String(ratio);
     const hb = meta[ex.bay];
     const box = hb && { left: hb[0] * 100 - .8 + '%', top: hb[1] * 100 - .6 + '%', width: (hb[2] - hb[0]) * 100 + 1.6 + '%', height: (hb[3] - hb[1]) * 100 + 1.2 + '%' };
-    if (ex.img) { const im = document.createElement('img'); im.className = 'pic'; im.src = ex.img; im.alt = ''; im.decoding = 'async'; Object.assign(im.style, box); el.append(im); }
+    if (ex.img) { const im = document.createElement('img'); im.className = 'pic'; im.dataset.src = ex.img; im.alt = ''; im.decoding = 'async'; Object.assign(im.style, box); el.append(im); }
     if (ex.velvet) { const v = document.createElement('div'); v.className = 'velvet'; Object.assign(v.style, box); const b = document.createElement('b'); b.textContent = ex.velvet[0]; v.append(b); ex.velvet.slice(1).forEach(t => { const sp = document.createElement('span'); sp.textContent = t; v.append(sp); }); el.append(v); }
-    const wall = document.createElement('img'); wall.className = 'wall'; wall.src = `media/portal/${ex.bay}${mobile || !/open|letter/.test(ex.bay) ? '-m' : ''}.webp`; wall.alt = ''; wall.decoding = 'async'; el.append(wall);
+    const wall = document.createElement('img'); wall.className = 'wall'; wall.dataset.src = `media/portal/${ex.bay}${mobile || !/open|letter/.test(ex.bay) ? '-m' : ''}.webp`; wall.alt = ''; wall.decoding = 'async'; el.append(wall);
     strip.append(el);
   });
-  return { strip, ratio };
+  // the arcade's images are fetched only once the hero has what it needs
+  const load = () => $$('img[data-src]', strip).forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
+  return { strip, ratio, load };
 }
 
 /* ---------------- the earth: broadcast climb and the map ---------------- */
@@ -231,14 +235,21 @@ function createEarth(canvas, mobile) {
 /* ---------------- the world after the walk ---------------- */
 export function createWorld({ mobile, meta }) {
   const makingCanvas = $('#making-canvas'), walkCanvas = $('#walk-canvas'), earthCanvas = $('#earth-canvas'), fade = $('.stage-fade');
-  const drawMaking = createMaking(makingCanvas, mobile);
-  const drawEarth = createEarth(earthCanvas, mobile);
+  // everything after the walk is prepared in stages: the opening gets the network and the GPU to itself
+  let drawMaking = null, drawEarth = null, galReady = false;
+  const stage = (P, all) => {
+    if (!drawMaking && (all || P > SEG.walk[1] * .35)) drawMaking = createMaking(makingCanvas, mobile);
+    if (!galReady && (all || P > SEG.walk[1] * .7)) { galReady = true; gal.load(); }
+    if (!drawEarth && (all || P > SEG.making[1])) drawEarth = createEarth(earthCanvas, mobile);
+  };
+  setTimeout(() => (window.requestIdleCallback || setTimeout)(() => stage(0, true)), 5000);
   const gal = createGallery(meta, mobile), galEl = $('.gal'), cap = $('#galCap'), capNo = $('#galNo'), capName = $('#galName'), capLine = $('#galLine');
   const letter = $('#letter'), lines = $$('#letter [data-l]'), blur = $('#vblurN');
   let shown = -1, riseT = 0, riseDir = 0, pinT = 0, letT = 0;
   const ho = meta['bay-open'], pb = meta.paper;
 
   return (P, dt, nav) => {
+    stage(P, false);
     const W = innerWidth, H = innerHeight, bw = H * gal.ratio;
     /* the climb plays on its own once it starts: scroll is paused until it lands on the map */
     let lock = false, land = null;
@@ -257,13 +268,13 @@ export function createWorld({ mobile, meta }) {
     const m = local(P, SEG.making), g = local(P, SEG.gallery), l = local(P, SEG.letter), r = local(P, SEG.rise), mp = local(P, SEG.map);
 
     /* ---- making ---- */
-    walkCanvas.style.opacity = P < SEG.making[0] + .001 ? 1 : 0;
+    sty(walkCanvas, 'opacity', P < SEG.making[0] + .001 ? 1 : 0);
     const makingOn = P >= SEG.making[0] - .002 && P < SEG.gallery[1];
-    if (makingOn && makingCanvas.style.visibility !== 'hidden') drawMaking(m, dt);
+    if (drawMaking && makingOn && makingCanvas.style.visibility !== 'hidden') drawMaking(m, dt);
 
     /* ---- gallery camera: focus point (strip px) and zoom ---- */
     const inGal = (P >= SEG.gallery[0] && P < SEG.rise[1]) || (riseT > 0 && riseT < 1);
-    galEl.style.visibility = inGal ? 'visible' : 'hidden';
+    sty(galEl, 'visibility', inGal ? 'visible' : 'hidden');
     let fx, fy, z = 1, courtX = 0, courtS = 1;
     if (inGal) {
       // the open arch: its opening fills the screen, then the camera dollies back through it
@@ -286,8 +297,8 @@ export function createWorld({ mobile, meta }) {
       }
       const tx = W / 2 - fx * z, ty = H / 2 - fy * z;
       // size the strip itself rather than scaling it: images are drawn at their real size, sharp at any zoom
-      gal.strip.style.height = H * z + 'px'; gal.strip.style.fontSize = H * z / 100 + 'px';
-      gal.strip.style.transform = `translate3d(${tx}px,${ty}px,0)`;
+      sty(gal.strip, 'height', H * z + 'px'); sty(gal.strip, 'fontSize', H * z / 100 + 'px');
+      sty(gal.strip, 'transform', `translate3d(${tx}px,${ty}px,0)`);
       // the courtyard behind the arch: further away, so it shrinks and slides less
       const holeSX = tx + hcx * z, holeSY = ty + hcy * z;
       courtS = 1 / (1 + dolly * .1);
@@ -297,32 +308,33 @@ export function createWorld({ mobile, meta }) {
       const hx0 = Math.max(0, tx + (OPEN + ho[0]) * bw * z), hx1 = Math.min(W, tx + (OPEN + ho[2]) * bw * z), hy0 = Math.max(0, ty + ho[1] * H * z), hy1 = Math.min(H, ty + ho[3] * H * z);
       const cxs = W / 2 + courtX, cys = H / 2 + courtY;
       courtS = Math.max(courtS, 2.04 * Math.max(cxs - hx0, hx1 - cxs) / W, 2.04 * Math.max(cys - hy0, hy1 - cys) / H);
-      makingCanvas.style.transform = `translate3d(${courtX}px,${courtY}px,0) scale(${courtS / 1.3})`;
-      makingCanvas.style.visibility = tx + (OPEN + 1) * bw * z > -40 ? 'visible' : 'hidden';
+      sty(makingCanvas, 'transform', `translate3d(${courtX}px,${courtY}px,0) scale(${courtS / 1.3})`);
+      sty(makingCanvas, 'visibility', tx + (OPEN + 1) * bw * z > -40 ? 'visible' : 'hidden');
       // captions while resting at a wedding
       const k = Math.round(stepT), rest = 1 - Math.abs(stepT - k) * 2, ex = EXHIBITS[k - 1];
       if (ex && k - 1 !== shown) { shown = k - 1; capNo.textContent = ex.no; capName.textContent = ex.name; capLine.textContent = ex.line; }
       const v = ex ? smooth(.16, .2, g) * smooth(.35, .85, rest) * (1 - smooth(.0, .05, l)) : 0;
-      cap.style.opacity = v; cap.style.visibility = v > .01 ? 'visible' : 'hidden'; cap.style.transform = `translate3d(0, ${(1 - v) * 14}px, 0)`;
+      sty(cap, 'opacity', v); sty(cap, 'visibility', v > .01 ? 'visible' : 'hidden'); sty(cap, 'transform', `translate3d(0, ${(1 - v) * 14}px, 0)`);
       // the letter, set on the paper the camera is reading
       const lx = tx + (LETTER + pb[0]) * bw * z, ly = ty + pb[1] * H * z, lw = (pb[2] - pb[0]) * bw * z, lh = (pb[3] - pb[1]) * H * z;
-      letter.style.cssText = `left:${lx}px;top:${ly}px;width:${lw}px;height:${lh}px;--u:${lw / 100}px;opacity:${smooth(.12, .3, l)}`;
-      letT = l > .3 ? letT + dt : l < .22 ? 0 : letT;
-      lines.forEach((el, i) => { const s = smooth(.2 + i * .5, .2 + i * .5 + .9, letT); el.style.opacity = s; el.style.filter = s < .99 ? `blur(${(1 - s) * 6}px)` : 'none'; el.style.transform = `translateY(${(1 - s) * .5}em)`; });
-    } else { cap.style.opacity = 0; cap.style.visibility = 'hidden'; makingCanvas.style.transform = 'scale(.7692)'; makingCanvas.style.visibility = P < SEG.gallery[0] ? 'visible' : 'hidden'; }
-    makingCanvas.style.opacity = makingOn ? 1 : 0;
+      sty(letter, 'cssText', `left:${lx}px;top:${ly}px;width:${lw}px;height:${lh}px;--u:${lw / 100}px;opacity:${smooth(.12, .3, l)}`);
+      // the hand starts writing as the camera settles on the paper, a line every third of a second
+      letT = l > .2 ? letT + dt : l < .12 ? 0 : letT;
+      lines.forEach((el, i) => { const s = smooth(.15 + i * .32, .15 + i * .32 + .6, letT); sty(el, 'opacity', s); sty(el, 'filter', s < .99 ? `blur(${(1 - s) * 6}px)` : 'none'); sty(el, 'transform', `translateY(${(1 - s) * .5}em)`); });
+    } else { sty(cap, 'opacity', 0); sty(cap, 'visibility', 'hidden'); sty(makingCanvas, 'transform', 'scale(.7692)'); sty(makingCanvas, 'visibility', P < SEG.gallery[0] ? 'visible' : 'hidden'); }
+    sty(makingCanvas, 'opacity', makingOn ? 1 : 0);
 
     /* ---- the whip up into the sky ---- */
     const w = smooth(0, .16, riseT);
     const lift = ease2(w), bl = Math.sin(w * Math.PI) * (mobile ? 40 : 70);
     blur.setAttribute('stdDeviation', `0 ${bl.toFixed(1)}`);
-    galEl.style.transform = w > 0 ? `translate3d(0,${lift * 125}%,0)` : '';
-    galEl.style.filter = bl > .5 ? 'url(#vblur)' : 'none';
+    sty(galEl, 'transform', w > 0 ? `translate3d(0,${lift * 125}%,0)` : '');
+    sty(galEl, 'filter', bl > .5 ? 'url(#vblur)' : 'none');
     const skyOn = w > 0;
-    earthCanvas.style.visibility = skyOn ? 'visible' : 'hidden';
+    sty(earthCanvas, 'visibility', skyOn ? 'visible' : 'hidden');
     if (skyOn) {
-      earthCanvas.style.transform = w < 1 ? `translate3d(0,${(lift - 1) * 125}%,0)` : '';
-      earthCanvas.style.filter = bl > .5 ? 'url(#vblur)' : 'none';
+      sty(earthCanvas, 'transform', w < 1 ? `translate3d(0,${(lift - 1) * 125}%,0)` : '');
+      sty(earthCanvas, 'filter', bl > .5 ? 'url(#vblur)' : 'none');
       // one unbroken climb: palace -> clouds -> India -> every destination
       const climb = ease2(smooth(.16, 1, riseT));
       const fin = Math.min(80, 54 * (W / H) / .92);                 // the whole region, kept inside the imagery
@@ -330,9 +342,9 @@ export function createWorld({ mobile, meta }) {
       const cA = mobile ? [79, 18] : [84, 18.5], mz = smooth(.55, 1, climb);
       const cen = [lerp(RISE[0], cA[0], mz), lerp(RISE[1], cA[1], mz)];
       pinT = riseT === 1 ? Math.min(1, pinT + dt / 1.4) : Math.max(0, pinT - dt * 2);
-      drawEarth(Z, cen, Math.max(smooth(.74, 1, riseT) * .7, pinT), dt);
+      if (drawEarth) drawEarth(Z, cen, Math.max(smooth(.74, 1, riseT) * .7, pinT), dt);
     }
-    if (fade) fade.style.opacity = smooth(.9, 1, mp);
+    if (fade) sty(fade, 'opacity', smooth(.9, 1, mp));
     return { lock, land };
   };
 }

@@ -13,7 +13,7 @@ export function createFx(canvas, glowCanvas, mobile) {
   const ctx = canvas.getContext('2d');
   const gctx = glowCanvas.getContext('2d');          // light only: this canvas is screen-blended onto the photo
   const img = src => { const i = new Image(); i.decoding = 'async'; i.src = src; return i; };
-  const vid = src => { const v = document.createElement('video'); Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: 'auto' }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); return v; };
+  const vid = src => { const v = document.createElement('video'); Object.assign(v, { src, muted: true, loop: true, playsInline: true, preload: 'metadata' }); v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); return v; };
   // the aisle: Kriti & Pulkit walking towards us down its centre, Deepika & Ranveer a few steps behind
   const PK = { contact: img('media/portal/pk-walk-contact.webp'), im: img('media/portal/pk-walk.webp'), u: .418, v: .885, h: .31, depth: 2.1 };
   const DRW = { contact: img('media/portal/dr-walk-contact.webp'), im: img('media/portal/dr-walk.webp'), u: .54, v: .845, h: .25, depth: 1.85 };   // on the runner's right half (.43–.585 here)
@@ -36,7 +36,7 @@ export function createFx(canvas, glowCanvas, mobile) {
     x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); return c;
   };
   const live = v => v.readyState >= 2;
-  let W = 1, H = 1, d = 1, t = 0, playing = false;
+  let W = 1, H = 1, d = 1, t = 0, playing = false, dirty = true;
   const resize = () => { d = Math.min(devicePixelRatio, 1.5, Math.sqrt(3.2e6 / (innerWidth * innerHeight))); W = canvas.clientWidth; H = canvas.clientHeight; [canvas, glowCanvas].forEach(c => { c.width = W * d; c.height = H * d; }); };
   resize(); addEventListener('resize', resize);
   const play = on => { if (on === playing) return; playing = on; on ? FIRE.vid.play().catch(() => {}) : FIRE.vid.pause(); };
@@ -139,10 +139,15 @@ export function createFx(canvas, glowCanvas, mobile) {
 
   return (vis, Pw, dt) => {
     t += dt;
-    [ctx, gctx].forEach(c => { c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; });
-    const mandapOn = !!vis && Pw < 1 && vis.some(r => r.i === 2) && Pw > .44;
+    const active = !!vis && Pw < 1 && Pw > .08 && vis.some(r => r.i === 1 || r.i === 2);
+    const mandapOn = active && vis.some(r => r.i === 2) && Pw > .44;
     play(mandapOn);
-    if (!vis || Pw >= 1) return;
+    if (mandapOn && FIRE.vid.preload !== 'auto') FIRE.vid.preload = 'auto';
+    if (!active && !dirty) return;                                        // nothing on screen and nothing left to clear
+    [ctx, gctx].forEach(c => { c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; });
+    dirty = active;
+    if (glowCanvas.style.visibility !== (mandapOn ? 'visible' : 'hidden')) glowCanvas.style.visibility = mandapOn ? 'visible' : 'hidden';   // a screen-blended layer costs a composite even when empty
+    if (!active) return;
     vis.forEach(r => { if (r.i === 1) aisle(r, Pw); else if (r.i === 2) mandap(r, Pw); });
   };
 }

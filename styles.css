@@ -2,6 +2,7 @@
 @font-face{font-family:"Machille";src:url(/fonts/machille.woff2) format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:"Geist";src:url(/fonts/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Pinyon Script";src:url(/fonts/pinyon-script.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Ms Madi";src:url(/fonts/msmadi.woff2) format("woff2");font-weight:400;font-display:block}
 
 :root{
   --bg:#f4efe7; --bg2:#ede6da; --ink:#1d1916; --body:#4a423c; --mute:#8b8178; --gold:#9a7a48; --line:rgba(29,25,22,.12);
@@ -167,13 +168,13 @@ figure{margin:0}
 .gal-cap h2{font-size:clamp(28px,3vw,44px)}
 
 /* ---------- the founders' letter, set on the easel's paper ---------- */
-.letter{position:absolute;left:0;top:0;opacity:0;box-sizing:border-box;mix-blend-mode:multiply;text-shadow:0 0 .5px rgba(40,26,16,.6);transform:rotate(-.25deg);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.35'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.35'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");-webkit-mask-size:180px;mask-size:180px;padding:calc(var(--u)*10) calc(var(--u)*9) calc(var(--u)*8);color:#3a2618;font:400 calc(var(--u)*5.6)/1.32 "Pinyon Script",cursive;display:flex;flex-direction:column;gap:calc(var(--u)*2.4);pointer-events:none}
+.letter{position:absolute;left:0;top:0;opacity:0;box-sizing:border-box;mix-blend-mode:multiply;text-shadow:0 0 .45px rgba(28,36,62,.55),0 0 .05em rgba(28,36,62,.18);transform:rotate(-.25deg);-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.35'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.1 1.35'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");-webkit-mask-size:180px;mask-size:180px;padding:calc(var(--u)*10) calc(var(--u)*9) calc(var(--u)*8);color:#263252;font:400 calc(var(--u)*5.9)/1.3 "Ms Madi",cursive;display:flex;flex-direction:column;gap:calc(var(--u)*2.4);pointer-events:none}
 .letter p{margin:0;will-change:opacity,transform}
 .letter .lt-place{font:500 calc(var(--u)*2.2)/1 var(--sans);letter-spacing:.26em;text-transform:uppercase;color:#8a6a3c;margin-bottom:calc(var(--u)*1.6)}
 .letter .lt-hello{font-size:calc(var(--u)*7.6);line-height:1.05}
 .letter .lt-sig{margin-top:auto;display:flex;flex-direction:column;gap:calc(var(--u)*.2);align-self:flex-end;text-align:right}
 .letter .lt-with{font-size:calc(var(--u)*5.2)}
-.letter .lt-names{font-size:calc(var(--u)*7.4);line-height:1.1;color:#1f1813}
+.letter .lt-names{font-size:calc(var(--u)*7.4);line-height:1.1;color:#1e2846}
 /* ---------- the climb and the map ---------- */
 #earth-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:2;visibility:hidden;will-change:transform}
 .stage-fade{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;background:linear-gradient(180deg,rgba(244,239,231,0) 20%,var(--bg) 92%)}

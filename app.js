@@ -5,6 +5,8 @@ const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
+/* write a style only when it changes: no needless style recalculation, frame after frame */
+const sty = (el, k, v) => { const c = el._s || (el._s = {}); if (c[k] !== v) { c[k] = v; el.style[k] = v; } };
 
 setupForm();
 
@@ -32,9 +34,10 @@ async function start() {
   const counter = setInterval(() => {
     const target = Math.round(got / need * 100);
     shown = Math.min(target, shown + Math.max(1, Math.round((target - shown) * .2)));
-    count.textContent = shown; line.style.transform = `scaleX(${shown / 100})`;
+    count.textContent = shown; sty(line, 'transform', `scaleX(${shown / 100})`);
   }, 40);
-  document.fonts?.ready.then(tick);
+  // the letter's hand is fetched up front, while the loader shows, so it is ready long before the letter
+  Promise.all([document.fonts?.ready, document.fonts?.load('40px "Ms Madi"'), document.fonts?.load('40px Machille')]).then(tick, tick);
 
   const { createPortal, TIMELINE } = await import('./portal.js');
   const { createWorld, SEG } = await import('./world.js');
@@ -61,17 +64,21 @@ async function start() {
   const SEGTXT = { 'making-0': ['making', .14, .37], 'making-1': ['making', .41, .58], 'making-2': ['making', .6, .8], 'making-3': ['making', .83, 1.0], 'map': ['map', -.06, .93] };
   const holdSegs = TIMELINE.filter(t => t.kind === 'hold');
   const topEl = $('.top'), contactEl = $('.gate-foot');
-  const walkLen = () => walk.offsetHeight - innerHeight;
+  // the film's position is measured when the layout changes, never inside a frame (that would force a layout every frame)
+  let walkTop = 0, walkH = 1, vh = innerHeight;
+  const measure = () => { walkTop = walk.offsetTop; walkH = walk.offsetHeight; vh = innerHeight; };
+  measure(); addEventListener('resize', measure); new ResizeObserver(measure).observe(document.body);
+  const walkLen = () => walkH - vh;
   let P = 0, last = performance.now(), locked = false, navigating = false;
 
   function loop(t) {
     const dt = Math.min(.1, (t - last) / 1000); last = t;
     lenis.raf(t);
     const y = scrollY;
-    const target = clamp((y - walk.offsetTop) / walkLen());
+    const target = clamp((y - walkTop) / walkLen());
     P += (target - P) * (1 - Math.exp(-dt * 6));
     if (Math.abs(target - P) < 1e-5) P = target;
-    const inWalk = y < walk.offsetTop + walk.offsetHeight;
+    const inWalk = y < walkTop + walkH;
 
     if (inWalk) {
       const Pw = clamp(P / SEG.walk[1]);
@@ -79,20 +86,20 @@ async function start() {
       drawFx(P < SEG.walk[1] + .002 ? st.vis : null, Pw, dt);
       const ws = tickWorld(P, dt, navigating);
       if (ws.lock && !locked) { locked = true; lenis.stop(); }
-      if (ws.land !== null) { P = ws.land; lenis.scrollTo(walk.offsetTop + walkLen() * ws.land, { immediate: true, force: true }); locked = false; lenis.start(); }
+      if (ws.land !== null) { P = ws.land; lenis.scrollTo(walkTop + walkLen() * ws.land, { immediate: true, force: true }); locked = false; lenis.start(); }
       // words appear only while the camera rests in a scene, never during a passage
       holds.forEach(({ el, i }) => {
         const h = holdSegs[i];
         const fadeIn = i === 0 ? 1 : smooth(h.a - .005, h.a + .025, Pw);
         const fadeOut = i === 0 ? 1 - smooth(.035, .07, Pw) : (i === 3 ? 1 - smooth(SEG.walk[1] - .006, SEG.walk[1] + .004, P) : 1 - smooth(h.b - .03, h.b - .002, Pw));
         const v = fadeIn * fadeOut;
-        el.style.opacity = v; el.style.visibility = v > .01 ? 'visible' : 'hidden';
-        el.style.transform = `translate3d(0, ${(1 - v) * 18}px, 0)`;
+        sty(el, 'opacity', v); sty(el, 'visibility', v > .01 ? 'visible' : 'hidden');
+        sty(el, 'transform', `translate3d(0, ${(1 - v) * 18}px, 0)`);
       });
       segTexts.forEach(({ el, seg }) => {
         const [name, a, b] = SEGTXT[seg]; const [s0, s1] = SEG[name]; const q = clamp((P - s0) / (s1 - s0));
         const v = P < s0 ? 0 : smooth(a, a + .05, q) * (b > 1 ? 1 : 1 - smooth(b - .05, b, q));
-        el.style.opacity = v; el.style.visibility = v > .01 ? 'visible' : 'hidden'; el.style.transform = `translate3d(0, ${(1 - v) * 18}px, 0)`;
+        sty(el, 'opacity', v); sty(el, 'visibility', v > .01 ? 'visible' : 'hidden'); sty(el, 'transform', `translate3d(0, ${(1 - v) * 18}px, 0)`);
       });
       const q = n => clamp((P - SEG[n][0]) / (SEG[n][1] - SEG[n][0]));
       const dark = P < SEG.walk[1] ? (st.k === 3 || (st.k === 2 && st.zooming && st.p > .7)) : P < SEG.making[1] ? q('making') < .07 : P < SEG.gallery[1] ? true : P < SEG.letter[1] ? (q('letter') < .2 || q('letter') > .9) : P < SEG.rise[1] ? (q('rise') < .1 || q('rise') > .7) : q('map') < .9;
@@ -109,7 +116,7 @@ async function start() {
 
   await Promise.race([new Promise(r => { const k = setInterval(() => { if (got >= need) { clearInterval(k); r(); } }, 80); }), new Promise(r => setTimeout(r, 9000))]);
   await new Promise(r => setTimeout(r, 700));
-  clearInterval(counter); count.textContent = 100; line.style.transform = 'scaleX(1)';
+  clearInterval(counter); count.textContent = 100; sty(line, 'transform', 'scaleX(1)');
   await new Promise(r => setTimeout(r, 300));
   root.classList.add('ready');
   lenis.scrollTo(0, { immediate: true, force: true });
@@ -133,7 +140,7 @@ function setupPeek() {
     li.addEventListener('pointerenter', () => { img.src = li.dataset.img; peek.classList.add('on'); on = true; });
     li.addEventListener('pointerleave', () => { peek.classList.remove('on'); on = false; });
   });
-  const step = () => { px += (x - px) * .12; py += (y - py) * .12; const r = (x - px) * .04; peek.style.transform = `translate(${px}px, ${py}px) translate(-50%,-50%) rotate(${r}deg) scale(${on ? 1 : .92})`; requestAnimationFrame(step); };
+  const step = () => { px += (x - px) * .12; py += (y - py) * .12; const r = (x - px) * .04; sty(peek, 'transform', `translate(${px}px, ${py}px) translate(-50%,-50%) rotate(${r}deg) scale(${on ? 1 : .92})`); requestAnimationFrame(step); };
   step();
 }
 
