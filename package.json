@@ -1,0 +1,10 @@
+{
+  "name": "the-design-atelier",
+  "private": true,
+  "version": "1.0.0",
+  "description": "The Design Atelier Weddings: scrollytelling website",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}

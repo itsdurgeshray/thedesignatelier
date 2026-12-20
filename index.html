@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Design Atelier · Luxury Wedding Planning & Design</title>
+<meta name="description" content="The Design Atelier is a wedding planning and design house in New Delhi, composing weddings across India and abroad. Designers of Kriti Kharbanda and Pulkit Samrat's glass-roof mandap.">
+<meta name="theme-color" content="#f4efe7">
+<meta property="og:title" content="The Design Atelier · Weddings, composed">
+<meta property="og:description" content="A wedding planning and design house in New Delhi, for families everywhere.">
+<meta property="og:image" content="media/film/aisle-s.webp">
+<link rel="preload" href="fonts/machille.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="media/portal/facade.webp" as="image">
+<link rel="preload" href="media/portal/sky.webp" as="image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js" } }</script>
+<script>
+  (function () {
+    var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    try { if (!document.createElement('canvas').getContext('webgl2')) still = true; } catch (e) { still = true; }
+    document.documentElement.classList.add(still ? 'still' : 'motion');
+  })();
+</script>
+</head>
+<body>
+
+<div class="loader" aria-hidden="true">
+  <p class="loader-mark">The Design Atelier</p>
+  <p class="loader-count"><span id="count">0</span></p>
+  <span class="loader-line"><i></i></span>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="vblur" x="-2%" y="-40%" width="104%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur id="vblurN" stdDeviation="0 0"/></filter></svg>
+
+<header class="top">
+  <a class="brand" href="#top" aria-label="The Design Atelier, to the start of the film">The Design Atelier</a>
+  <nav class="menu" aria-label="Main">
+    <a href="#film">The film</a>
+    <a href="#press">Press</a>
+    <a href="#approach">The making</a>
+    <a href="#places">Destinations</a>
+  </nav>
+  <a class="cta" href="#contact"><span class="cta-long">Private </span>consultation</a>
+</header>
+
+<main id="top">
+
+  <!-- ===================== THE WALK ===================== -->
+  <section class="walk" id="film" aria-label="A wedding by The Design Atelier: through the gate, down the aisle, to the vows and the celebration">
+    <div class="walk-stage">
+      <div class="walk-sky" aria-hidden="true"></div>
+      <h1 class="walk-title"><span class="wt"><span>Weddings,</span></span> <span class="wt"><span>composed.</span></span></h1>
+      <canvas id="walk-canvas" aria-hidden="true"></canvas>
+      <img class="walk-still" src="media/portal/facade.webp" alt="The ivory marble gate of a Rajasthani palace at dawn, garlanded with roses">
+
+      <div class="walk-base" data-hold="0">
+        <p class="walk-lede">A wedding planning and design house in New Delhi.<br>Designers of Kriti &amp; Pulkit's mandap of glass.</p>
+        <span class="walk-cue"><i></i>Scroll to enter</span>
+      </div>
+
+      <div class="walk-text" data-hold="1"><h2>Every petal, placed by hand.</h2></div>
+      <div class="walk-text" data-hold="2"><h2>A mandap of glass, for Kriti &amp; Pulkit.</h2></div>
+      <div class="walk-text walk-end" data-hold="3">
+        <h2>Deepika &amp; Ranveer.<br>Kriti &amp; Pulkit.<br><em>And next, you.</em></h2>
+        <a class="btn-light walk-btn" href="#contact">Begin your story</a>
+      </div>
+
+      <!-- the same world continues: the night washes back to the drawing it began as -->
+      <canvas id="making-canvas" aria-hidden="true"></canvas>
+      <!-- the palace loggia, where the weddings hang, and the founders' letter at its end -->
+      <div class="gal" aria-hidden="true">
+        <div class="gal-strip" id="galStrip"></div>
+        <div class="letter" id="letter">
+          <p class="lt-place" data-l=".3">New Delhi</p>
+          <p class="lt-hello" data-l=".34">Dear friend,</p>
+          <p data-l=".42">Every wedding we make begins long before the first flower arrives: with a conversation, and a story only you can tell.</p>
+          <p data-l=".52">We listen, we draw, we build, and we take care of everything in between, so that on the day you are free to simply be there.</p>
+          <p data-l=".62">It would be our honour to compose yours.</p>
+          <p class="lt-sig" data-l=".7"><span class="lt-names">Yachana &amp; Sarthak</span><span class="lt-role">Founders</span></p>
+        </div>
+      </div>
+      <div class="walk-text gal-cap" id="galCap"><p class="gal-no" id="galNo"></p><h2 id="galName"></h2><p id="galLine"></p></div>
+      <!-- then up, through the clouds, to the map -->
+      <canvas id="earth-canvas" aria-hidden="true"></canvas>
+      <div class="stage-fade" aria-hidden="true"></div>
+
+      <div class="walk-text" data-seg="making-0"><h2>It begins on paper.</h2><p>Every line drawn for one family, before a single flower is ordered.</p></div>
+      <div class="walk-text" data-seg="making-1"><h2>Then the structure rises.</h2><p>Carpenters, gilders and riggers, on site for days.</p></div>
+      <div class="walk-text" data-seg="making-2"><h2>Then the flowers, one by one.</h2><p>Thousands of stems, each placed by hand.</p></div>
+      <div class="walk-text" data-seg="making-3"><h2>Ready, long before you arrive.</h2><p>So that on the day, nothing is left to chance.</p></div>
+      <div class="walk-text" data-seg="map"><h2>From Delhi <em>to the world.</em></h2><p>Udaipur, Jaipur, Goa and the hills of Dehradun. Dubai, Abu Dhabi, Phuket and Hong Kong. One team, in every family's time zone.</p></div>
+
+    </div>
+  </section>
+
+  <!-- ===================== PRESS ===================== -->
+  <section class="press-band" id="press" aria-label="In the press">
+    <div class="marquee"><div class="mq-track">
+      <span>Vogue</span><i></i><span>WeddingSutra</span><i></i><span>Brides Today</span><i></i><span>WedMeGood · Users' Choice ×4</span><i></i><span>DWP</span><i></i><span>EWPC</span><i></i>
+      <span>Vogue</span><i></i><span>WeddingSutra</span><i></i><span>Brides Today</span><i></i><span>WedMeGood · Users' Choice ×4</span><i></i><span>DWP</span><i></i><span>EWPC</span><i></i>
+    </div></div>
+  </section>
+
+<section class="ask" id="contact" aria-labelledby="ask-h">
+  <div class="ask-inner">
+    <p class="label" id="ask-h">A private consultation</p>
+    <form class="sentence" id="consult" novalidate>
+      <p>My name is <span class="fld" data-w="9"><input id="f-name" name="name" autocomplete="name" placeholder="your name" aria-label="Your name" required></span>, and I live in <span class="fld" data-w="10"><input id="f-country" name="country" autocomplete="country-name" placeholder="city, country" aria-label="Where you live"></span>.</p>
+      <p>We are dreaming of a wedding in <span class="fld sel"><select id="f-season" name="season" aria-label="Wedding season"><option value="">a season</option><option>winter 2027</option><option>spring 2028</option><option>autumn 2028</option><option>winter 2028</option><option>a season not yet decided</option></select></span> for about <span class="fld sel"><select id="f-guests" name="guests" aria-label="Guests"><option value="">how many</option><option>fewer than 100</option><option>150</option><option>300</option><option>500 or more</option></select></span> guests.</p>
+      <p>Please reach me by <span class="fld sel"><select id="f-via" name="via" aria-label="How to reach you"><option>WhatsApp</option><option>a video call</option><option>phone</option><option>email</option></select></span> at <span class="fld" data-w="12"><input id="f-contact" name="contact" autocomplete="tel" placeholder="number or email" aria-label="Phone number or email"></span>.</p>
+      <p class="sent-opt">And one more thing: <span class="fld" data-w="20"><input id="f-note" name="note" placeholder="a venue, a date, a feeling" aria-label="Anything else"></span></p>
+      <div class="sent-foot">
+        <button type="submit" class="sent-send"><span>Send to the atelier</span><i aria-hidden="true">→</i></button>
+        <p class="tz" id="tz"></p>
+      </div>
+      <p class="form-msg" id="formMsg" role="status"></p>
+    </form>
+    <ul class="ask-direct">
+      <li><span>WhatsApp</span><a href="https://wa.me/919311957998" target="_blank" rel="noopener">+91 93119 57998</a></li>
+      <li><span>Call</span><a href="tel:+919811071439">+91 98110 71439</a></li>
+      <li><span>Write</span><a href="mailto:thedesignsatelier@gmail.com">thedesignsatelier@gmail.com</a></li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<footer class="gate-foot" aria-label="The Design Atelier">
+  <div class="gf-stage">
+    <div class="gf-sky" aria-hidden="true"></div>
+    <p class="gf-word">Until we meet.</p>
+    <div class="gf-facade" aria-hidden="true">
+      <div class="gf-inner"></div>
+      <i class="gf-leaf l"></i><i class="gf-leaf r"></i>
+      <img src="media/portal/facade.webp" alt="">
+    </div>
+  </div>
+  <div class="gf-bar">
+    <p class="gf-logo">The Design Atelier</p>
+    <nav aria-label="Footer"><a href="https://www.instagram.com/thedesignatelierweddings/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/919311957998" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:thedesignsatelier@gmail.com">Email</a><a href="#top">Back to the gate ↑</a></nav>
+    <p class="gf-copy">© 2026 The Design Atelier Weddings · New Delhi</p>
+  </div>
+</footer>
+
+
+<script src="vendor/lenis.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

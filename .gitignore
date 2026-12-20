@@ -1,0 +1,17 @@
+node_modules
+.next
+out
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+
+# Machille is licensed for PERSONAL USE ONLY (Grezline Studio).
+# Kept out of the repo until a commercial licence is purchased.
+fonts/
+assets-raw/
+
+# local-only
+archive/
+layers/
+.claude/
+__pycache__/
