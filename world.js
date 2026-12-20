@@ -23,12 +23,12 @@ const local = (P, [a, b]) => clamp((P - a) / (b - a));
 const at = (seg, q) => SEG[seg][0] + (SEG[seg][1] - SEG[seg][0]) * q;
 
 /* ---------------- making: paper, ink, structure, flowers ---------------- */
-function createMaking(canvas, mobile) {
+function createMaking(canvas, mobile, lite) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25, Math.sqrt(4e6 / (innerWidth * innerHeight * 1.69))));          // the canvas is 130% of the screen
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const L = new THREE.TextureLoader();
-  const T = n => { const t = L.load(`media/portal/${n}${mobile ? '-m' : ''}.webp`); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; };
+  const T = n => { const t = L.load(`media/portal/${n}${lite ? '-m' : ''}.webp`); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; };
   const U = {
     tNight: { value: T('night') }, tInk: { value: T('build-ink') }, tFrame: { value: T('build-frame') }, tHalf: { value: T('build-half') }, tDone: { value: T('build-done') },
     uFrame: { value: 1.6 }, uZoom: { value: 1 }, uWash: { value: 0 }, uInk: { value: 0 }, uDev: { value: 0 }, uInkOut: { value: 0 }, uHalf: { value: 0 }, uDone: { value: 0 }, uWarm: { value: 0 }, uTime: { value: 0 }
@@ -105,7 +105,7 @@ const EXHIBITS = [
 ];
 const LEAD = 2;                                   // blank bays before the open arch
 const OPEN = LEAD, FIRST = LEAD + 1, LETTER = FIRST + EXHIBITS.length;
-function createGallery(meta, mobile) {
+function createGallery(meta, mobile, lite) {
   const strip = $('#galStrip');
   const sfx = mobile ? '-m' : '';
   const ratio = meta.baySize[0] / meta.baySize[1];
@@ -116,11 +116,12 @@ function createGallery(meta, mobile) {
     const box = hb && { left: hb[0] * 100 - .8 + '%', top: hb[1] * 100 - .6 + '%', width: (hb[2] - hb[0]) * 100 + 1.6 + '%', height: (hb[3] - hb[1]) * 100 + 1.2 + '%' };
     if (ex.img) { const im = document.createElement('img'); im.className = 'pic'; im.dataset.src = ex.img; im.alt = ''; im.decoding = 'async'; Object.assign(im.style, box); el.append(im); }
     if (ex.velvet) { const v = document.createElement('div'); v.className = 'velvet'; Object.assign(v.style, box); const b = document.createElement('b'); b.textContent = ex.velvet[0]; v.append(b); ex.velvet.slice(1).forEach(t => { const sp = document.createElement('span'); sp.textContent = t; v.append(sp); }); el.append(v); }
-    const wall = document.createElement('img'); wall.className = 'wall'; wall.dataset.src = `media/portal/${ex.bay}${mobile || !/open|letter/.test(ex.bay) ? '-m' : ''}.webp`; wall.alt = ''; wall.decoding = 'async'; el.append(wall);
+    const wall = document.createElement('img'); wall.className = 'wall'; wall.dataset.src = `media/portal/${ex.bay}${lite || /plain|night/.test(ex.bay) ? '-m' : ''}.webp`;   wall.alt = ''; wall.decoding = 'async'; el.append(wall);   // the walls the camera studies are full size
     strip.append(el);
   });
   // the arcade's images are fetched only once the hero has what it needs
-  const load = () => $$('img[data-src]', strip).forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
+  // the walls the camera lingers on (the open arch, the letter) are fetched first
+  const load = () => $$('img[data-src]', strip).sort((a, b) => (/open|letter/.test(b.dataset.src) ? 1 : 0) - (/open|letter/.test(a.dataset.src) ? 1 : 0)).forEach(i => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
   return { strip, ratio, load };
 }
 
@@ -233,17 +234,17 @@ function createEarth(canvas, mobile) {
 }
 
 /* ---------------- the world after the walk ---------------- */
-export function createWorld({ mobile, meta }) {
+export function createWorld({ mobile, lite, meta }) {
   const makingCanvas = $('#making-canvas'), walkCanvas = $('#walk-canvas'), earthCanvas = $('#earth-canvas'), fade = $('.stage-fade');
   // everything after the walk is prepared in stages: the opening gets the network and the GPU to itself
   let drawMaking = null, drawEarth = null, galReady = false;
   const stage = (P, all) => {
-    if (!drawMaking && (all || P > SEG.walk[1] * .35)) drawMaking = createMaking(makingCanvas, mobile);
+    if (!drawMaking && (all || P > SEG.walk[1] * .35)) drawMaking = createMaking(makingCanvas, mobile, lite);
     if (!galReady && (all || P > SEG.walk[1] * .7)) { galReady = true; gal.load(); }
     if (!drawEarth && (all || P > SEG.making[1])) drawEarth = createEarth(earthCanvas, mobile);
   };
   setTimeout(() => (window.requestIdleCallback || setTimeout)(() => stage(0, true)), 5000);
-  const gal = createGallery(meta, mobile), galEl = $('.gal'), cap = $('#galCap'), capNo = $('#galNo'), capName = $('#galName'), capLine = $('#galLine');
+  const gal = createGallery(meta, mobile, lite), galEl = $('.gal'), cap = $('#galCap'), capNo = $('#galNo'), capName = $('#galName'), capLine = $('#galLine');
   const letter = $('#letter'), lines = $$('#letter [data-l]'), blur = $('#vblurN');
   let shown = -1, riseT = 0, riseDir = 0, pinT = 0, letT = 0;
   const ho = meta['bay-open'], pb = meta.paper;
@@ -317,10 +318,10 @@ export function createWorld({ mobile, meta }) {
       sty(cap, 'opacity', v); sty(cap, 'visibility', v > .01 ? 'visible' : 'hidden'); sty(cap, 'transform', `translate3d(0, ${(1 - v) * 14}px, 0)`);
       // the letter, set on the paper the camera is reading
       const lx = tx + (LETTER + pb[0]) * bw * z, ly = ty + pb[1] * H * z, lw = (pb[2] - pb[0]) * bw * z, lh = (pb[3] - pb[1]) * H * z;
-      sty(letter, 'cssText', `left:${lx}px;top:${ly}px;width:${lw}px;height:${lh}px;--u:${lw / 100}px;opacity:${smooth(.12, .3, l)}`);
+      sty(letter, 'cssText', `left:${lx}px;top:${ly}px;width:${lw}px;height:${lh}px;--u:${lw / 100}px;opacity:${smooth(.04, .16, l)}`);
       // the hand starts writing as the camera settles on the paper, a line every third of a second
-      letT = l > .2 ? letT + dt : l < .12 ? 0 : letT;
-      lines.forEach((el, i) => { const s = smooth(.15 + i * .32, .15 + i * .32 + .6, letT); sty(el, 'opacity', s); sty(el, 'filter', s < .99 ? `blur(${(1 - s) * 6}px)` : 'none'); sty(el, 'transform', `translateY(${(1 - s) * .5}em)`); });
+      letT = l > .06 ? letT + dt : l < .03 ? 0 : letT;
+      lines.forEach((el, i) => { const byZoom = smooth(.06 + i * .03, .12 + i * .03, l), s = Math.max(byZoom, smooth(.1 + i * .22, .1 + i * .22 + .5, letT)); sty(el, 'opacity', s); sty(el, 'filter', s < .99 ? `blur(${(1 - s) * 6}px)` : 'none'); sty(el, 'transform', `translateY(${(1 - s) * .5}em)`); });
     } else { sty(cap, 'opacity', 0); sty(cap, 'visibility', 'hidden'); sty(makingCanvas, 'transform', 'scale(.7692)'); sty(makingCanvas, 'visibility', P < SEG.gallery[0] ? 'visible' : 'hidden'); }
     sty(makingCanvas, 'opacity', makingOn ? 1 : 0);
 

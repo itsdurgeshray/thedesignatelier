@@ -225,3 +225,39 @@ figure{margin:0}
 .foot-base p{margin:0}
 .foot-base a{font:500 10.5px/1 var(--sans);letter-spacing:.2em;text-transform:uppercase}
 @media(max-width:760px){.foot-cols{grid-template-columns:1fr;gap:26px}.foot-base{flex-direction:column}}
+
+/* ---------- header legibility over imagery: a soft scrim in the header's own tone ---------- */
+.top::before{content:"";position:absolute;left:0;right:0;top:0;height:calc(var(--top) + 46px);z-index:-1;pointer-events:none;opacity:0;transition:opacity .6s var(--ease)}
+.top.on-image::before{opacity:1;background:linear-gradient(180deg,rgba(244,239,231,.86),rgba(244,239,231,.55) 45%,rgba(244,239,231,0))}
+.top.on-night::before{opacity:1;background:linear-gradient(180deg,rgba(16,12,20,.62),rgba(16,12,20,.3) 50%,rgba(16,12,20,0))}
+.top.on-image .cta{background:rgba(250,246,239,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top.on-night .cta{background:rgba(20,16,24,.28);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.top .cta:focus-visible,.menu a:focus-visible,.menu-btn:focus-visible,.sheet a:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+
+/* ---------- the mobile menu ---------- */
+.menu-btn{display:none;justify-self:end;width:44px;height:44px;margin-left:10px;margin-right:-8px;border:0;background:none;color:inherit;cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent}
+.menu-btn i{position:absolute;left:12px;right:12px;height:1.5px;background:currentColor;border-radius:1px;transition:transform .45s var(--ease),top .45s var(--ease)}
+.menu-btn i:first-child{top:17px}.menu-btn i:last-child{top:25px}
+.menu-open .menu-btn i:first-child{top:21px;transform:rotate(45deg)}.menu-open .menu-btn i:last-child{top:21px;transform:rotate(-45deg)}
+.sheet{position:fixed;inset:0;z-index:49;background:var(--bg);display:flex;flex-direction:column;justify-content:center;padding:calc(var(--top) + 20px) var(--gut) 40px;opacity:0;transition:opacity .45s var(--ease)}
+.sheet.on{opacity:1}
+.sheet-nav{display:flex;flex-direction:column;gap:6px}
+.sheet-nav a{font:400 clamp(30px,8.6vw,44px)/1.25 var(--display);color:var(--ink);text-decoration:none;padding:6px 0;opacity:0;transform:translateY(12px);transition:opacity .5s var(--ease),transform .5s var(--ease)}
+.sheet.on .sheet-nav a{opacity:1;transform:none}
+.sheet.on .sheet-nav a:nth-child(2){transition-delay:.04s}.sheet.on .sheet-nav a:nth-child(3){transition-delay:.08s}.sheet.on .sheet-nav a:nth-child(4){transition-delay:.12s}.sheet.on .sheet-nav a:nth-child(5){transition-delay:.16s}.sheet.on .sheet-nav a:nth-child(6){transition-delay:.2s;color:var(--gold)}
+.sheet-foot{margin-top:44px;padding-top:22px;border-top:1px solid var(--line);display:grid;gap:10px}
+.sheet-foot a{font-size:14.5px;color:var(--body);text-decoration:none}
+.menu-open .top{color:var(--ink)}
+.menu-open .top::before{opacity:0}
+.menu-open .top .cta{background:none;border-color:var(--ink);-webkit-backdrop-filter:none;backdrop-filter:none}
+@media(max-width:980px){.top{grid-template-columns:1fr auto auto}.menu-btn{display:block}}
+@media(min-width:981px){.sheet{display:none!important}}
+
+/* ---------- captions on phones: larger body, a deeper scrim ---------- */
+@media(max-width:760px){
+  .walk-text::before{height:78vh;background:linear-gradient(0deg,rgba(14,10,18,.78),rgba(14,10,18,.42) 45%,rgba(14,10,18,0))}
+  .walk-text p{font-size:15.5px;line-height:1.55;color:rgba(255,250,242,.94)}
+  .walk-text h2{text-shadow:0 2px 24px rgba(10,8,16,.5)}
+  .gal-cap .gal-no{color:#f1dcb0}
+}
+@media(max-width:420px){.top .cta{display:none}.top{grid-template-columns:1fr auto}}

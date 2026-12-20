@@ -23,11 +23,13 @@ async function start() {
   const count = $('#count'), line = $('.loader-line i');
   const meta = await fetch('media/portal/portal.json').then(r => r.json());
   const mobile = innerWidth < 761;
+  // a tall phone shows only the middle third of each 16:9 scene, so phones with the memory for it get the full-size images
+  const lite = mobile && ((navigator.deviceMemory || 4) < 4 || devicePixelRatio < 2);
   const scenes = [
-    { src: 'media/portal/facade.webp', srcM: 'media/portal/facade-m.webp', hole: meta.facade },
-    { src: 'media/portal/court.webp', srcM: 'media/portal/court-m.webp', hole: meta.court },
-    { src: 'media/portal/mandap.webp', srcM: 'media/portal/mandap-m.webp', hole: meta.mandap },
-    { src: 'media/portal/night.webp', srcM: 'media/portal/night-m.webp', hole: null }
+    { src: 'media/portal/facade.webp', srcM: lite ? 'media/portal/facade-m.webp' : 'media/portal/facade.webp', hole: meta.facade },
+    { src: 'media/portal/court.webp', srcM: lite ? 'media/portal/court-m.webp' : 'media/portal/court.webp', hole: meta.court },
+    { src: 'media/portal/mandap.webp', srcM: lite ? 'media/portal/mandap-m.webp' : 'media/portal/mandap.webp', hole: meta.mandap },
+    { src: 'media/portal/night.webp', srcM: lite ? 'media/portal/night-m.webp' : 'media/portal/night.webp', hole: null }
   ];
   let got = 0, shown = 0; const need = scenes.length + 2;
   const tick = () => got++;
@@ -43,7 +45,7 @@ async function start() {
   const { createWorld, SEG } = await import('./world.js');
   const { createFx } = await import('./fx.js');
   const drawFx = createFx($('#fx-canvas'), $('#glow-canvas'), mobile);
-  const tickWorld = createWorld({ mobile, meta });
+  const tickWorld = createWorld({ mobile, lite, meta });
   const walk = $('#film');
   const portal = createPortal($('#walk-canvas'), {
     scenes, mobile, onAsset: tick,
@@ -54,9 +56,23 @@ async function start() {
 
   const lenis = new Lenis({ lerp: .075, wheelMultiplier: .85, smoothWheel: true, syncTouch: true, syncTouchLerp: .08, touchMultiplier: 1.25 });
   lenis.stop();
+  // chapters inside the film are places on its timeline, not elements
+  const CHAPTER = { '#making': () => SEG.making[0] + (SEG.making[1] - SEG.making[0]) * .2, '#weddings': () => SEG.gallery[0] + (SEG.gallery[1] - SEG.gallery[0]) * .42, '#destinations': () => SEG.map[0] + .002 };
+  const sheet = $('#sheet'), menuBtn = $('.menu-btn');
+  const setMenu = open => {
+    menuBtn.setAttribute('aria-expanded', String(open)); menuBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+    root.classList.toggle('menu-open', open);
+    if (open) { sheet.hidden = false; requestAnimationFrame(() => sheet.classList.add('on')); lenis.stop(); sheet.querySelector('a').focus({ preventScroll: true }); }
+    else { sheet.classList.remove('on'); setTimeout(() => { if (!sheet.classList.contains('on')) sheet.hidden = true; }, 500); if (!locked) lenis.start(); menuBtn.focus({ preventScroll: true }); }
+  };
+  menuBtn.addEventListener('click', () => setMenu(menuBtn.getAttribute('aria-expanded') !== 'true'));
+  addEventListener('keydown', e => { if (e.key === 'Escape' && sheet.classList.contains('on')) setMenu(false); });
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
-    const id = a.getAttribute('href'); const t = id === '#top' ? 0 : $(id);
-    if (t === null) return; e.preventDefault(); navigating = true; lenis.scrollTo(t, { duration: 2.4, easing: x => 1 - Math.pow(1 - x, 4), onComplete: () => { navigating = false; } });
+    const id = a.getAttribute('href');
+    const t = id === '#top' ? 0 : CHAPTER[id] ? walkTop + walkLen() * CHAPTER[id]() : $(id);
+    if (t === null) return; e.preventDefault();
+    if (sheet.classList.contains('on')) setMenu(false);
+    navigating = true; lenis.start(); lenis.scrollTo(t, { duration: 2.4, easing: x => 1 - Math.pow(1 - x, 4), onComplete: () => { navigating = false; } });
   }));
 
   const holds = $$('[data-hold]').map(el => ({ el, i: +el.dataset.hold }));
