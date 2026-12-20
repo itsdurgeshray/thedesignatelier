@@ -92,9 +92,7 @@ export function createPortal(canvas, { scenes, doors, sky, title, mobile, onAsse
     const s0 = zooming ? 1.03 : 1 + .03 * ease(local);
 
     // outer scene: accelerate into its doorway, drifting the doorway to the centre of view
-    let R = rest(k);
-    // narrow screens see only the middle of the mandap: pan across it, to each divan and back, while the camera rests
-    if (k === 2 && !zooming && W < 761) { const off = R.w * .25; R = { ...R, x: R.x + off * Math.sin(local * Math.PI * 2) }; }   // .25: centres each divan
+    const R = rest(k);
     const hole = S[k].hole ? holeOf(k, R) : { cx: W / 2, cy: H / 2, w: W, h: H };
     const sEnd = Math.max(W / hole.w, H / hole.h) * 1.7;
     const s = s0 * (1 + (sEnd / s0 - 1) * Math.pow(p, 2.3));

@@ -17,10 +17,9 @@ export function createFx(canvas, glowCanvas, mobile) {
   // the aisle: Kriti & Pulkit walking towards us down its centre, Deepika & Ranveer a few steps behind
   const PK = { im: img('media/portal/pk-walk.webp'), u: .435, v: .885, h: .31 };
   const DRW = { im: img('media/portal/dr-walk.webp'), u: .556, v: .835, h: .265 };
-  // the mandap waits for the next couple: two figures of light on the divans, facing each other across
-  // the fire; the divans' front cushions are drawn back over their laps
-  const SEAT = [{ im: img('media/portal/dr-ranveer.webp'), u: .257, v: .812, h: .205 }, { im: img('media/portal/dr-deepika.webp'), u: .742, v: .812, h: .205 }];
-  const FRONT = img(`media/portal/mandap-front${mobile ? '-m' : ''}.webp`);
+  // the mandap waits for the next couple: a bride and a groom of light, seated on the divans either side of the fire
+  // (a full-frame mask in the mandap's own coordinates; phones see only the centre, the fire)
+  const SOULS = mobile ? null : img('media/portal/mandap-souls.webp');
   const FIRE = { u: .503, base: .80, w: .072, vid: vid('media/fx/havan.mp4') };
   const ok = i => i.complete && i.naturalWidth;
   /* a silhouette filled with warm light, brightest at the heart, fading to a gold edge */
@@ -28,7 +27,7 @@ export function createFx(canvas, glowCanvas, mobile) {
     const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
     const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in';
     const g = x.createRadialGradient(c.width / 2, c.height * .42, 0, c.width / 2, c.height * .42, c.height * .7);
-    g.addColorStop(0, 'rgba(255,246,226,1)'); g.addColorStop(.55, 'rgba(255,214,150,.85)'); g.addColorStop(1, 'rgba(230,170,90,.55)');
+    g.addColorStop(0, 'rgba(255,236,196,1)'); g.addColorStop(.55, 'rgba(255,196,112,.9)'); g.addColorStop(1, 'rgba(236,150,64,.7)');
     x.fillStyle = g; x.fillRect(0, 0, c.width, c.height); return c;
   };
   const live = v => v.readyState >= 2;
@@ -50,12 +49,19 @@ export function createFx(canvas, glowCanvas, mobile) {
   const dim = r => (r.b < .99 ? `brightness(${r.b.toFixed(3)})` : 'none');
 
   function aisle(r, Pw) {
-    // both couples stand on the runner, part of the photograph: they move with it, and fade as the camera nears the arch
+    // both couples stand on the runner, nearer the camera than the arch: as it flies in they grow, part
+    // to either side and slide past it, fading only as it crosses them
     const near = r.w / r.rw;
-    const show = smooth(.1, .2, Pw) * (1 - smooth(1.12, 1.45, near)) * r.a;
-    if (show > 0) {
-      ctx.save(); clipTo(r); ctx.filter = dim(r); ctx.globalAlpha = show;
-      [DRW, PK].forEach(q => { if (!ok(q.im)) return; const p = at(r, q.u, q.v, 0), h = q.h * r.h, w = h * q.im.naturalWidth / q.im.naturalHeight; ctx.drawImage(q.im, p.x - w / 2, p.y - h, w, h); });
+    if (smooth(.1, .2, Pw) > 0) {
+      ctx.save(); clipTo(r); ctx.filter = dim(r);
+      [DRW, PK].forEach(q => {
+        if (!ok(q.im)) return;
+        const p = at(r, q.u, q.v, .55), pass = Math.max(0, near - 1), side = q.u < .5 ? -1 : 1;
+        const h = q.h * r.h * (p.k / r.w), w = h * q.im.naturalWidth / q.im.naturalHeight;
+        const x = p.x + side * pass * W * .22, y = p.y + pass * H * .05;
+        ctx.globalAlpha = smooth(.1, .2, Pw) * r.a * (1 - smooth(1.9, 2.8, near));
+        ctx.drawImage(q.im, x - w / 2, y - h, w, h);
+      });
       ctx.restore(); ctx.filter = 'none'; ctx.globalAlpha = 1;
     }
     // petals, near and far
@@ -106,17 +112,12 @@ export function createFx(canvas, glowCanvas, mobile) {
     gctx.restore();
     // the next couple, in light: seated where the bride and groom will sit, breathing softly
     const seat = a * (1 - smooth(1.12, 1.45, r.w / r.rw)) * Math.min(1, r.b);
-    if (seat > 0 && SEAT.every(q => ok(q.im)) && ok(FRONT)) {
-      SEAT.forEach(q => { if (!q.light) q.light = lightOf(q.im); });
+    if (seat > 0 && SOULS && ok(SOULS)) {
+      if (!SOULS.light) SOULS.light = lightOf(SOULS);
       gctx.save(); clipTo(r, gctx);
-      const breathe = .82 + .18 * Math.sin(t * 1.3);
-      SEAT.forEach((q, i) => {
-        const p = at(r, q.u, q.v, 0), h = q.h * r.h, w = h * q.im.naturalWidth / q.im.naturalHeight;
-        gctx.globalAlpha = seat * .85 * breathe; gctx.filter = `blur(${(h * .035).toFixed(1)}px)`; gctx.drawImage(q.light, p.x - w / 2, p.y - h, w, h);
-        gctx.globalAlpha = seat * .7 * (breathe + .1 * Math.sin(t * 2.1 + i)); gctx.filter = `blur(${(h * .004).toFixed(1)}px)`; gctx.drawImage(q.light, p.x - w / 2, p.y - h, w, h);
-      });
-      gctx.filter = 'none'; gctx.globalAlpha = 1;
-      gctx.globalCompositeOperation = 'destination-out'; gctx.drawImage(FRONT, r.x, r.y, r.w, r.h);   // behind the divans' front cushions
+      const breathe = .82 + .18 * Math.sin(t * 1.3), bl = r.h * .006;
+      gctx.globalAlpha = seat * .8 * breathe; gctx.filter = `blur(${(bl * 2.6).toFixed(1)}px)`; gctx.drawImage(SOULS.light, r.x, r.y, r.w, r.h);
+      gctx.globalAlpha = seat * .95 * (breathe + .08 * Math.sin(t * 2.1)); gctx.filter = `blur(${(bl * .3).toFixed(1)}px)`; gctx.drawImage(SOULS.light, r.x, r.y, r.w, r.h);
       gctx.restore();
     }
     ctx.restore();
