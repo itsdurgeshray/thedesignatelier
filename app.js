@@ -39,7 +39,7 @@ async function start() {
   const { createPortal, TIMELINE } = await import('./portal.js');
   const { createWorld, SEG } = await import('./world.js');
   const { createFx } = await import('./fx.js');
-  const drawFx = createFx($('#fx-canvas'), mobile);
+  const drawFx = createFx($('#fx-canvas'), $('#glow-canvas'), mobile);
   const tickWorld = createWorld({ mobile, meta });
   const walk = $('#film');
   const portal = createPortal($('#walk-canvas'), {
@@ -58,7 +58,7 @@ async function start() {
 
   const holds = $$('[data-hold]').map(el => ({ el, i: +el.dataset.hold }));
   const segTexts = $$('[data-seg]').map(el => ({ el, seg: el.dataset.seg }));
-  const SEGTXT = { 'making-0': ['making', .14, .37], 'making-1': ['making', .41, .58], 'making-2': ['making', .6, .8], 'making-3': ['making', .83, 1.0], 'map': ['map', .42, .93] };
+  const SEGTXT = { 'making-0': ['making', .14, .37], 'making-1': ['making', .41, .58], 'making-2': ['making', .6, .8], 'making-3': ['making', .83, 1.0], 'map': ['map', -.06, .93] };
   const holdSegs = TIMELINE.filter(t => t.kind === 'hold');
   const topEl = $('.top'), contactEl = $('.gate-foot');
   const walkLen = () => walk.offsetHeight - innerHeight;

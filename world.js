@@ -15,7 +15,7 @@ const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
 /* lengths in viewport heights; the film's height in styles.css is their sum + 100vh */
-const LEN = { walk: 972, making: 520, gallery: 820, letter: 300, rise: 60, map: 330 };
+const LEN = { walk: 972, making: 520, gallery: 820, letter: 300, rise: 60, map: 170 };
 export const SEG = (() => { const tot = Object.values(LEN).reduce((a, b) => a + b); let a = 0; const s = {}; for (const k in LEN) { s[k] = [a / tot, (a + LEN[k]) / tot]; a += LEN[k]; } s.map[1] = 1.0001; return s; })();
 const local = (P, [a, b]) => clamp((P - a) / (b - a));
 const at = (seg, q) => SEG[seg][0] + (SEG[seg][1] - SEG[seg][0]) * q;
@@ -94,7 +94,7 @@ function createMaking(canvas, mobile) {
 /* ---------------- the gallery: an arcade of the palace ---------------- */
 const EXHIBITS = [
   { bay: 'bay', img: 'media/s1-a.webp', no: 'No. 01', name: 'Kriti Kharbanda & Pulkit Samrat', line: 'ITC Grand Bharat, March 2024. A mandap with a roof of glass.' },
-  { bay: 'bay', velvet: ['D & R', 'Deepika Padukone', 'Ranveer Singh'], no: 'No. 02', name: 'Deepika Padukone & Ranveer Singh', line: 'A celebration held in confidence.' },
+  { bay: 'bay-wide', img: 'media/dr-konkani.webp', no: 'No. 02', name: 'Deepika Padukone & Ranveer Singh', line: 'The Konkani ceremony, Lake Como, November 2018.' },
   { bay: 'bay', img: 'media/s3-a.webp', no: 'No. 03', name: 'Crimson & gold, after dark', line: 'A domed mandap lit like a jewel box.' },
   { bay: 'bay-wide', img: 'media/hero-mandap.webp', no: 'No. 04', name: 'The pergola of petals', line: 'A garden ceremony beneath crystal.' },
   { bay: 'bay', img: 'media/rajasthan.webp', no: 'No. 05', name: 'Under the pink arches', line: 'A palace in Rajasthan, dressed in roses.' },
@@ -235,7 +235,7 @@ export function createWorld({ mobile, meta }) {
   const drawEarth = createEarth(earthCanvas, mobile);
   const gal = createGallery(meta, mobile), galEl = $('.gal'), cap = $('#galCap'), capNo = $('#galNo'), capName = $('#galName'), capLine = $('#galLine');
   const letter = $('#letter'), lines = $$('#letter [data-l]'), blur = $('#vblurN');
-  let shown = -1, riseT = 0, riseDir = 0;
+  let shown = -1, riseT = 0, riseDir = 0, pinT = 0;
   const ho = meta['bay-open'], pb = meta.paper;
 
   return (P, dt, nav) => {
@@ -251,7 +251,7 @@ export function createWorld({ mobile, meta }) {
     }
     if (riseDir) {
       lock = true;
-      riseT = clamp(riseT + riseDir * dt / (riseDir > 0 ? 4.4 : 2.6));
+      riseT = clamp(riseT + riseDir * dt / (riseDir > 0 ? 6.2 : 3));
       if (riseT === 1 || riseT === 0) { land = riseT === 1 ? SEG.map[0] + .0006 : at('letter', .84); riseDir = 0; }
     }
     const m = local(P, SEG.making), g = local(P, SEG.gallery), l = local(P, SEG.letter), r = local(P, SEG.rise), mp = local(P, SEG.map);
@@ -273,16 +273,15 @@ export function createWorld({ mobile, meta }) {
       const back = ease2(smooth(0, .16, g));
       const dolly = (z0 - 1) * back;                             // how far the camera has travelled back
       z = z0 / (1 + dolly);
-      // stepped walk from bay to bay, resting at each
-      const stops = LETTER - OPEN, span = clamp((g - .17) / .76) * stops;
-      const i = Math.floor(span), f = span - i, stepT = Math.min(stops, i + ease(smooth(.18, .82, f)));
+      // a continuous walk along the wall: every scroll position is a place to stop and look
+      const stops = LETTER - OPEN, stepT = ease2(clamp((g - .17) / .8)) * stops;
       const bayX = (OPEN + stepT + .5) * bw;
       fx = lerp(hcx, bayX, back); fy = lerp(hcy, H / 2, back);
       // lean in to the letter
       const lean = ease2(smooth(.0, .3, l));
       if (lean > 0) {
         const px = (LETTER + (pb[0] + pb[2]) / 2) * bw, py = (pb[1] + pb[3]) / 2 * H;
-        const zl = Math.min(.84 / (pb[3] - pb[1]), .86 * W / ((pb[2] - pb[0]) * bw));
+        const zl = Math.min(.9 / (pb[3] - pb[1]), .9 * W / ((pb[2] - pb[0]) * bw));
         fx = lerp(fx, px, lean); fy = lerp(fy, py, lean); z = lerp(z, zl, lean);
       }
       const tx = W / 2 - fx * z, ty = H / 2 - fy * z;
@@ -293,12 +292,17 @@ export function createWorld({ mobile, meta }) {
       const holeSX = tx + hcx * z, holeSY = ty + hcy * z;
       courtS = 1 / (1 + dolly * .1);
       courtX = (holeSX - W / 2) * .55;
-      makingCanvas.style.transform = `translate3d(${courtX}px,${(holeSY - H / 2) * .25 * back}px,0) scale(${courtS / 1.3})`;
+      const courtY = (holeSY - H / 2) * .25 * back;
+      // never let the opening show past the courtyard's edge
+      const hx0 = tx + (OPEN + ho[0]) * bw * z, hx1 = tx + (OPEN + ho[2]) * bw * z, hy0 = ty + ho[1] * H * z, hy1 = ty + ho[3] * H * z;
+      const cxs = W / 2 + courtX, cys = H / 2 + courtY;
+      courtS = Math.max(courtS, 2.04 * Math.max(cxs - hx0, hx1 - cxs) / W, 2.04 * Math.max(cys - hy0, hy1 - cys) / H);
+      makingCanvas.style.transform = `translate3d(${courtX}px,${courtY}px,0) scale(${courtS / 1.3})`;
       makingCanvas.style.visibility = tx + (OPEN + 1) * bw * z > -40 ? 'visible' : 'hidden';
       // captions while resting at a wedding
       const k = Math.round(stepT), rest = 1 - Math.abs(stepT - k) * 2, ex = EXHIBITS[k - 1];
       if (ex && k - 1 !== shown) { shown = k - 1; capNo.textContent = ex.no; capName.textContent = ex.name; capLine.textContent = ex.line; }
-      const v = ex ? smooth(.16, .2, g) * smooth(.5, .92, rest) * (1 - smooth(.0, .05, l)) : 0;
+      const v = ex ? smooth(.16, .2, g) * smooth(.35, .85, rest) * (1 - smooth(.0, .05, l)) : 0;
       cap.style.opacity = v; cap.style.visibility = v > .01 ? 'visible' : 'hidden'; cap.style.transform = `translate3d(0, ${(1 - v) * 14}px, 0)`;
       // the letter, set on the paper the camera is reading
       const lx = tx + (LETTER + pb[0]) * bw * z, ly = ty + pb[1] * H * z, lw = (pb[2] - pb[0]) * bw * z, lh = (pb[3] - pb[1]) * H * z;
@@ -318,16 +322,14 @@ export function createWorld({ mobile, meta }) {
     if (skyOn) {
       earthCanvas.style.transform = w < 1 ? `translate3d(0,${(lift - 1) * 125}%,0)` : '';
       earthCanvas.style.filter = bl > .5 ? 'url(#vblur)' : 'none';
-      // climb: palace -> clouds -> India -> the region
+      // one unbroken climb: palace -> clouds -> India -> every destination
       const climb = ease2(smooth(.16, 1, riseT));
-      const Vend = mobile ? 26 : 16;
-      const z1 = Math.log(FOOT0(W, H)), z2 = Math.log(Vend);
       const fin = Math.min(80, 54 * (W / H) / .92);                 // the whole region, kept inside the imagery
-      const mz = ease2(smooth(0, .7, mp));
-      const Z = riseT < 1 || P < SEG.map[0] ? lerp(z1, z2, climb) : lerp(z2, Math.log(fin), mz);
-      const cA = mobile ? [79, 18] : [84, 18.5];
+      const Z = lerp(Math.log(FOOT0(W, H)), Math.log(fin), climb);
+      const cA = mobile ? [79, 18] : [84, 18.5], mz = smooth(.55, 1, climb);
       const cen = [lerp(RISE[0], cA[0], mz), lerp(RISE[1], cA[1], mz)];
-      drawEarth(Z, cen, smooth(.25, .9, mp), dt);
+      pinT = riseT === 1 ? Math.min(1, pinT + dt / 2.6) : Math.max(0, pinT - dt * 2);
+      drawEarth(Z, cen, Math.max(smooth(.92, 1, riseT) * .15, pinT), dt);
     }
     if (fade) fade.style.opacity = smooth(.9, 1, mp);
     return { lock, land };
