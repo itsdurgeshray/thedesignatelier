@@ -22,6 +22,17 @@ export function createFx(canvas, glowCanvas, mobile) {
   const SOULS = mobile ? null : img('media/portal/mandap-souls.webp');
   const FIRE = { u: .503, base: .80, w: .072, vid: vid('media/fx/havan.mp4') };
   const ok = i => i.complete && i.naturalWidth;
+  /* the silhouette of a cut-out in shadow colour, for contact shadows that follow the feet and hem exactly */
+  const shadeOf = im => { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = 'rgb(46,32,22)'; x.fillRect(0, 0, c.width, c.height); return c; };
+  /* ground a figure: the floor darkens where it meets them, and the low sun behind throws a short soft shadow towards us */
+  const ground = (q, x, y, w, h, a) => {
+    if (!q.shade) q.shade = shadeOf(q.im);
+    const foot = y - h * .012;                                              // the soles, just above the cut-out's soft lower edge
+    ctx.save(); ctx.globalAlpha = a * .6; ctx.filter = `blur(${Math.max(1, h * .004).toFixed(1)}px)`;
+    ctx.translate(x, foot); ctx.scale(1, -.028); ctx.drawImage(q.shade, -w / 2, -h, w, h); ctx.restore();
+    ctx.save(); ctx.globalAlpha = a * .2; ctx.filter = `blur(${Math.max(2, h * .014).toFixed(1)}px)`;
+    ctx.translate(x, foot); ctx.transform(1, 0, .1, -.13, 0, 0); ctx.drawImage(q.shade, -w / 2, -h, w, h); ctx.restore();
+  };
   /* a silhouette filled with warm light, brightest at the heart, fading to a gold edge */
   const lightOf = im => {
     const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight;
@@ -67,8 +78,9 @@ export function createFx(canvas, glowCanvas, mobile) {
         const px = r.x + q.u * r.w, py = r.y + q.v * r.h;
         const x = cx + (px - cx) * f, y = cy + (py - cy) * f;
         const h = q.h * r.h * f, w = h * q.im.naturalWidth / q.im.naturalHeight;
-        ctx.globalAlpha = smooth(.1, .2, Pw) * r.a * smooth(.08, .3, near);
-        ctx.drawImage(q.im, x - w / 2, y - h, w, h);
+        const al = smooth(.1, .2, Pw) * r.a * smooth(.08, .3, near);
+        ground(q, x, y, w, h, al); ctx.filter = dim(r);
+        ctx.globalAlpha = al; ctx.drawImage(q.im, x - w / 2, y - h, w, h);
       });
       ctx.restore(); ctx.filter = 'none'; ctx.globalAlpha = 1;
     }
