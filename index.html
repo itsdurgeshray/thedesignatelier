@@ -12,9 +12,7 @@
 <link rel="preload" href="fonts/machille.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="media/portal/facade.webp" as="image">
 <link rel="preload" href="media/portal/sky.webp" as="image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&display=swap">
+<link rel="preload" href="fonts/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">{ "imports": { "three": "./vendor/three/build/three.module.js" } }</script>
 <script>
@@ -54,6 +52,7 @@
       <div class="walk-sky" aria-hidden="true"></div>
       <h1 class="walk-title"><span class="wt"><span>Weddings,</span></span> <span class="wt"><span>composed.</span></span></h1>
       <canvas id="walk-canvas" aria-hidden="true"></canvas>
+      <canvas id="fx-canvas" aria-hidden="true"></canvas>
       <img class="walk-still" src="media/portal/facade.webp" alt="The ivory marble gate of a Rajasthani palace at dawn, garlanded with roses">
 
       <div class="walk-base" data-hold="0">
@@ -76,10 +75,10 @@
         <div class="letter" id="letter">
           <p class="lt-place" data-l=".3">New Delhi</p>
           <p class="lt-hello" data-l=".34">Dear friend,</p>
-          <p data-l=".42">Every wedding we make begins long before the first flower arrives: with a conversation, and a story only you can tell.</p>
+          <p data-l=".42">Every wedding we make begins with a conversation, and a story only you can tell.</p>
           <p data-l=".52">We listen, we draw, we build, and we take care of everything in between, so that on the day you are free to simply be there.</p>
           <p data-l=".62">It would be our honour to compose yours.</p>
-          <p class="lt-sig" data-l=".7"><span class="lt-names">Yachana &amp; Sarthak</span><span class="lt-role">Founders</span></p>
+          <p class="lt-sig" data-l=".7"><span class="lt-with">With love,</span><span class="lt-names">Yachana &amp; Sarthak</span></p>
         </div>
       </div>
       <div class="walk-text gal-cap" id="galCap"><p class="gal-no" id="galNo"></p><h2 id="galName"></h2><p id="galLine"></p></div>
@@ -97,50 +96,50 @@
   </section>
 
   <!-- ===================== PRESS ===================== -->
-  <section class="press-band" id="press" aria-label="In the press">
-    <div class="marquee"><div class="mq-track">
-      <span>Vogue</span><i></i><span>WeddingSutra</span><i></i><span>Brides Today</span><i></i><span>WedMeGood · Users' Choice ×4</span><i></i><span>DWP</span><i></i><span>EWPC</span><i></i>
-      <span>Vogue</span><i></i><span>WeddingSutra</span><i></i><span>Brides Today</span><i></i><span>WedMeGood · Users' Choice ×4</span><i></i><span>DWP</span><i></i><span>EWPC</span><i></i>
-    </div></div>
+  <section class="press" id="press" aria-label="As featured in">
+    <p class="press-label">As featured in</p>
+    <ul class="press-logos">
+      <li><span class="logo" style="--src:url(media/press/vogue.svg);--r:4.27" role="img" aria-label="Vogue"></span></li>
+      <li><span class="logo" style="--src:url(media/press/weddingsutra.svg);--r:12.98" role="img" aria-label="WeddingSutra"></span></li>
+      <li><span class="logo" style="--src:url(media/press/bridestoday.svg);--r:3.21" role="img" aria-label="Brides Today"></span></li>
+      <li><span class="logo" style="--src:url(media/press/wedmegood.svg);--r:6.47" role="img" aria-label="WedMeGood"></span></li>
+    </ul>
   </section>
 
-<section class="ask" id="contact" aria-labelledby="ask-h">
-  <div class="ask-inner">
-    <p class="label" id="ask-h">A private consultation</p>
-    <form class="sentence" id="consult" novalidate>
-      <p>My name is <span class="fld" data-w="9"><input id="f-name" name="name" autocomplete="name" placeholder="your name" aria-label="Your name" required></span>, and I live in <span class="fld" data-w="10"><input id="f-country" name="country" autocomplete="country-name" placeholder="city, country" aria-label="Where you live"></span>.</p>
-      <p>We are dreaming of a wedding in <span class="fld sel"><select id="f-season" name="season" aria-label="Wedding season"><option value="">a season</option><option>winter 2027</option><option>spring 2028</option><option>autumn 2028</option><option>winter 2028</option><option>a season not yet decided</option></select></span> for about <span class="fld sel"><select id="f-guests" name="guests" aria-label="Guests"><option value="">how many</option><option>fewer than 100</option><option>150</option><option>300</option><option>500 or more</option></select></span> guests.</p>
-      <p>Please reach me by <span class="fld sel"><select id="f-via" name="via" aria-label="How to reach you"><option>WhatsApp</option><option>a video call</option><option>phone</option><option>email</option></select></span> at <span class="fld" data-w="12"><input id="f-contact" name="contact" autocomplete="tel" placeholder="number or email" aria-label="Phone number or email"></span>.</p>
-      <p class="sent-opt">And one more thing: <span class="fld" data-w="20"><input id="f-note" name="note" placeholder="a venue, a date, a feeling" aria-label="Anything else"></span></p>
-      <div class="sent-foot">
-        <button type="submit" class="sent-send"><span>Send to the atelier</span><i aria-hidden="true">→</i></button>
-        <p class="tz" id="tz"></p>
+  <!-- ===================== THE INVITATION ===================== -->
+  <section class="ask" id="contact" aria-labelledby="ask-h">
+    <div class="ask-table" aria-hidden="true"></div>
+    <form class="invite" id="consult" novalidate>
+      <p class="inv-mono">The Design Atelier</p>
+      <h2 class="inv-title" id="ask-h">Begin your story</h2>
+      <p class="inv-sub">Tell us a little. A planner will write back within a day.</p>
+      <div class="inv-grid">
+        <label class="inv-f inv-wide"><span>Your name</span><input id="f-name" name="name" autocomplete="name" required></label>
+        <label class="inv-f"><span>Where you live</span><input id="f-country" name="country" autocomplete="country-name" placeholder="City, country"></label>
+        <label class="inv-f"><span>Wedding season</span><select id="f-season" name="season"><option value="">Choose</option><option>Winter 2027</option><option>Spring 2028</option><option>Autumn 2028</option><option>Winter 2028</option><option>Not yet decided</option></select></label>
+        <label class="inv-f"><span>Guests</span><select id="f-guests" name="guests"><option value="">Choose</option><option>Fewer than 100</option><option>About 150</option><option>About 300</option><option>500 or more</option></select></label>
+        <label class="inv-f"><span>Reach me by</span><select id="f-via" name="via"><option>WhatsApp</option><option>A video call</option><option>Phone</option><option>Email</option></select></label>
+        <label class="inv-f inv-wide"><span>Phone or email</span><input id="f-contact" name="contact" autocomplete="tel"></label>
+        <label class="inv-f inv-wide"><span>Anything else</span><input id="f-note" name="note" placeholder="A venue, a date, a feeling"></label>
       </div>
+      <button type="submit" class="inv-send">Send to the atelier</button>
+      <p class="tz" id="tz"></p>
       <p class="form-msg" id="formMsg" role="status"></p>
     </form>
-    <ul class="ask-direct">
-      <li><span>WhatsApp</span><a href="https://wa.me/919311957998" target="_blank" rel="noopener">+91 93119 57998</a></li>
-      <li><span>Call</span><a href="tel:+919811071439">+91 98110 71439</a></li>
-      <li><span>Write</span><a href="mailto:thedesignsatelier@gmail.com">thedesignsatelier@gmail.com</a></li>
-    </ul>
-  </div>
-</section>
+  </section>
 </main>
 
-<footer class="gate-foot" aria-label="The Design Atelier">
-  <div class="gf-stage">
-    <div class="gf-sky" aria-hidden="true"></div>
-    <p class="gf-word">Until we meet.</p>
-    <div class="gf-facade" aria-hidden="true">
-      <div class="gf-inner"></div>
-      <i class="gf-leaf l"></i><i class="gf-leaf r"></i>
-      <img src="media/portal/facade.webp" alt="">
+<footer class="foot gate-foot" aria-label="The Design Atelier">
+  <div class="foot-inner">
+    <p class="foot-script">Until we meet,</p>
+    <p class="foot-name">The Design Atelier</p>
+    <span class="foot-rule" aria-hidden="true"></span>
+    <div class="foot-cols">
+      <div><p class="foot-h">The atelier</p><p>New Delhi, India<br>By appointment</p></div>
+      <div><p class="foot-h">Write to us</p><p><a href="mailto:thedesignsatelier@gmail.com">thedesignsatelier@gmail.com</a><br><a href="https://wa.me/919311957998" target="_blank" rel="noopener">WhatsApp +91 93119 57998</a><br><a href="tel:+919811071439">Call +91 98110 71439</a></p></div>
+      <div><p class="foot-h">Follow</p><p><a href="https://www.instagram.com/thedesignatelierweddings/" target="_blank" rel="noopener">Instagram</a></p></div>
     </div>
-  </div>
-  <div class="gf-bar">
-    <p class="gf-logo">The Design Atelier</p>
-    <nav aria-label="Footer"><a href="https://www.instagram.com/thedesignatelierweddings/" target="_blank" rel="noopener">Instagram</a><a href="https://wa.me/919311957998" target="_blank" rel="noopener">WhatsApp</a><a href="mailto:thedesignsatelier@gmail.com">Email</a><a href="#top">Back to the gate ↑</a></nav>
-    <p class="gf-copy">© 2026 The Design Atelier Weddings · New Delhi</p>
+    <div class="foot-base"><p>© 2026 The Design Atelier Weddings</p><a href="#top">Back to the gate ↑</a></div>
   </div>
 </footer>
 

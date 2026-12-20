@@ -38,6 +38,8 @@ async function start() {
 
   const { createPortal, TIMELINE } = await import('./portal.js');
   const { createWorld, SEG } = await import('./world.js');
+  const { createFx } = await import('./fx.js');
+  const drawFx = createFx($('#fx-canvas'), mobile);
   const tickWorld = createWorld({ mobile, meta });
   const walk = $('#film');
   const portal = createPortal($('#walk-canvas'), {
@@ -51,7 +53,7 @@ async function start() {
   lenis.stop();
   $$('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
     const id = a.getAttribute('href'); const t = id === '#top' ? 0 : $(id);
-    if (t === null) return; e.preventDefault(); lenis.scrollTo(t, { duration: 2.4, easing: x => 1 - Math.pow(1 - x, 4) });
+    if (t === null) return; e.preventDefault(); navigating = true; lenis.scrollTo(t, { duration: 2.4, easing: x => 1 - Math.pow(1 - x, 4), onComplete: () => { navigating = false; } });
   }));
 
   const holds = $$('[data-hold]').map(el => ({ el, i: +el.dataset.hold }));
@@ -60,8 +62,7 @@ async function start() {
   const holdSegs = TIMELINE.filter(t => t.kind === 'hold');
   const topEl = $('.top'), contactEl = $('.gate-foot');
   const walkLen = () => walk.offsetHeight - innerHeight;
-  const footGate = makeFootGate(meta);
-  let P = 0, last = performance.now();
+  let P = 0, last = performance.now(), locked = false, navigating = false;
 
   function loop(t) {
     const dt = Math.min(.05, (t - last) / 1000); last = t;
@@ -75,7 +76,10 @@ async function start() {
     if (inWalk) {
       const Pw = clamp(P / SEG.walk[1]);
       const st = portal.frame(Pw, dt);
-      tickWorld(P, dt);
+      drawFx(P < SEG.walk[1] + .002 ? st.vis : null, Pw, dt);
+      const ws = tickWorld(P, dt, navigating);
+      if (ws.lock && !locked) { locked = true; lenis.stop(); }
+      if (ws.land !== null) { P = ws.land; lenis.scrollTo(walk.offsetTop + walkLen() * ws.land, { immediate: true, force: true }); locked = false; lenis.start(); }
       // words appear only while the camera rests in a scene, never during a passage
       holds.forEach(({ el, i }) => {
         const h = holdSegs[i];
@@ -97,7 +101,6 @@ async function start() {
       topEl.classList.remove('on-night');
     }
     topEl.classList.toggle('on-image', inWalk);
-    footGate(y);
     root.classList.toggle('scrolled', y > 40);
     requestAnimationFrame(loop);
   }
@@ -113,23 +116,6 @@ async function start() {
   setTimeout(() => { $('.loader')?.remove(); lenis.start(); }, 1100);
 
   window.__tda = { lenis, jump: q => lenis.scrollTo(walk.offsetTop + walkLen() * q, { immediate: true, force: true }) };
-}
-
-function makeFootGate(meta) {
-  const foot = $('.gate-foot'), fac = $('.gf-facade'), inner = $('.gf-inner'), L = $('.gf-leaf.l'), R = $('.gf-leaf.r');
-  const [x0, y0, x1, y1] = meta.doorsBox, [hx0, hy0, hx1, hy1] = meta.facade;
-  const pct = v => (v * 100).toFixed(3) + '%';
-  Object.assign(inner.style, { left: pct(hx0), top: pct(hy0), width: pct(hx1 - hx0), height: pct(hy1 - hy0) });
-  const w = (x1 - x0) / 2;
-  Object.assign(L.style, { left: pct(x0), top: pct(y0), width: pct(w), height: pct(y1 - y0) });
-  Object.assign(R.style, { left: pct(x0 + w), top: pct(y0), width: pct(w), height: pct(y1 - y0) });
-  fac.style.perspective = '900px';
-  return () => {
-    const r = foot.getBoundingClientRect();
-    const a = clamp((innerHeight - r.top) / (innerHeight * .9));
-    const ang = 82 * (1 - a * a * (3 - 2 * a));
-    L.style.transform = `rotateY(${ang}deg)`; R.style.transform = `rotateY(${-ang}deg)`;
-  };
 }
 
 function setupReveals() {
@@ -166,6 +152,7 @@ function setupForm() {
       d.season && `Wedding season: ${d.season}`,
       d.guests && `Guests: ${d.guests}`,
       `Please reach me by: ${d.via}`,
+      d.contact && `At: ${d.contact.trim()}`,
       `My time zone: ${tz}`,
       d.note && `Notes: ${d.note.trim()}`
     ].filter(Boolean).join('\n');

@@ -15,7 +15,7 @@ const $ = (s, c = document) => c.querySelector(s);
 const $$ = (s, c = document) => [...c.querySelectorAll(s)];
 
 /* lengths in viewport heights; the film's height in styles.css is their sum + 100vh */
-const LEN = { walk: 972, making: 520, gallery: 820, letter: 300, rise: 230, map: 330 };
+const LEN = { walk: 972, making: 520, gallery: 820, letter: 300, rise: 60, map: 330 };
 export const SEG = (() => { const tot = Object.values(LEN).reduce((a, b) => a + b); let a = 0; const s = {}; for (const k in LEN) { s[k] = [a / tot, (a + LEN[k]) / tot]; a += LEN[k]; } s.map[1] = 1.0001; return s; })();
 const local = (P, [a, b]) => clamp((P - a) / (b - a));
 const at = (seg, q) => SEG[seg][0] + (SEG[seg][1] - SEG[seg][0]) * q;
@@ -23,7 +23,7 @@ const at = (seg, q) => SEG[seg][0] + (SEG[seg][1] - SEG[seg][0]) * q;
 /* ---------------- making: paper, ink, structure, flowers ---------------- */
 function createMaking(canvas, mobile) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.25));          // the canvas is 130% of the screen
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   const L = new THREE.TextureLoader();
   const T = n => { const t = L.load(`media/portal/${n}${mobile ? '-m' : ''}.webp`); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; };
@@ -39,7 +39,7 @@ function createMaking(canvas, mobile) {
       uniform float uFrame, uZoom, uWash, uInk, uDev, uInkOut, uHalf, uDone, uWarm, uTime;
       float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
-      float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 5; i++){ v += a * n(p); p *= 2.03; a *= .5; } return v; }
+      float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 4; i++){ v += a * n(p); p *= 2.03; a *= .5; } return v; }
       void main(){
         float asp = 16. / 9.;
         vec2 s = asp > uFrame ? vec2(uFrame / asp, 1.) : vec2(1., asp / uFrame);
@@ -114,7 +114,7 @@ function createGallery(meta, mobile) {
     const box = hb && { left: hb[0] * 100 + .3 + '%', top: hb[1] * 100 + .3 + '%', width: (hb[2] - hb[0]) * 100 - .6 + '%', height: (hb[3] - hb[1]) * 100 - .6 + '%' };
     if (ex.img) { const im = document.createElement('img'); im.className = 'pic'; im.src = ex.img; im.alt = ''; im.decoding = 'async'; Object.assign(im.style, box); el.append(im); }
     if (ex.velvet) { const v = document.createElement('div'); v.className = 'velvet'; Object.assign(v.style, box); const b = document.createElement('b'); b.textContent = ex.velvet[0]; v.append(b); ex.velvet.slice(1).forEach(t => { const sp = document.createElement('span'); sp.textContent = t; v.append(sp); }); el.append(v); }
-    const wall = document.createElement('img'); wall.className = 'wall'; wall.src = `media/portal/${ex.bay}${sfx}.webp`; wall.alt = ''; wall.decoding = 'async'; el.append(wall);
+    const wall = document.createElement('img'); wall.className = 'wall'; wall.src = `media/portal/${ex.bay}${mobile || !/open|letter/.test(ex.bay) ? '-m' : ''}.webp`; wall.alt = ''; wall.decoding = 'async'; el.append(wall);
     if (!ex.blank) { const pl = document.createElement('p'); pl.className = 'plate'; pl.textContent = ex.no; pl.style.top = (hb[3] * 100 + 4) + '%'; el.append(pl); }
     strip.append(el);
   });
@@ -133,7 +133,7 @@ function createEarth(canvas, mobile) {
   const sat = img(`media/portal/sat-palace${mobile ? '-m' : ''}.webp`), cloud = img(`media/portal/clouds${mobile ? '-m' : ''}.webp`);
   let layers = [];
   fetch('media/earth/earth.json').then(r => r.json()).then(m => { layers = ['far', 'mid', 'near', 'lake'].filter(k => m[k]).map(k => ({ im: img(`media/earth/${k}.webp`), box: m[k] })); });
-  const resize = () => { const d = Math.min(devicePixelRatio, 2); canvas.width = canvas.clientWidth * d; canvas.height = canvas.clientHeight * d; };
+  const resize = () => { const d = Math.min(devicePixelRatio, 1.5); canvas.width = canvas.clientWidth * d; canvas.height = canvas.clientHeight * d; };
   resize(); addEventListener('resize', resize);
   const CX = .92;                                      // E–W squeeze of the plate carrée at these latitudes
   const FOOT = .016;                                   // the palace photograph spans this many degrees
@@ -144,7 +144,7 @@ function createEarth(canvas, mobile) {
   /* Z: log of the view width in degrees. cen: [lon, lat]. pins: 0..1 */
   return (Z, cen, pins, dt) => {
     t += dt;
-    const d = Math.min(devicePixelRatio, 2), W = canvas.width, H = canvas.height;
+    const d = Math.min(devicePixelRatio, 1.5), W = canvas.width, H = canvas.height;
     const V = Math.exp(Z), k = W / V;                                  // px per degree
     const X = lon => W / 2 + (lon - cen[0]) * k * CX, Y = lat => H / 2 - (lat - cen[1]) * k;
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
@@ -235,20 +235,34 @@ export function createWorld({ mobile, meta }) {
   const drawEarth = createEarth(earthCanvas, mobile);
   const gal = createGallery(meta, mobile), galEl = $('.gal'), cap = $('#galCap'), capNo = $('#galNo'), capName = $('#galName'), capLine = $('#galLine');
   const letter = $('#letter'), lines = $$('#letter [data-l]'), blur = $('#vblurN');
-  let shown = -1;
+  let shown = -1, riseT = 0, riseDir = 0;
   const ho = meta['bay-open'], pb = meta.paper;
 
-  return (P, dt) => {
+  return (P, dt, nav) => {
     const W = innerWidth, H = innerHeight, bw = H * gal.ratio;
+    /* the climb plays on its own once it starts: scroll is paused until it lands on the map */
+    let lock = false, land = null;
+    const go = at('letter', .9);
+    if (riseDir === 0) {
+      if (nav || P > SEG.map[0] + .01) riseT = P > go ? 1 : 0;          // jumped past: no film
+      else if (riseT === 0 && P > go) riseDir = 1;
+      else if (riseT === 1 && P < SEG.map[0] - .0004) riseDir = -1;
+      if (P < at('letter', .8)) riseT = 0;
+    }
+    if (riseDir) {
+      lock = true;
+      riseT = clamp(riseT + riseDir * dt / (riseDir > 0 ? 4.4 : 2.6));
+      if (riseT === 1 || riseT === 0) { land = riseT === 1 ? SEG.map[0] + .0006 : at('letter', .84); riseDir = 0; }
+    }
     const m = local(P, SEG.making), g = local(P, SEG.gallery), l = local(P, SEG.letter), r = local(P, SEG.rise), mp = local(P, SEG.map);
 
     /* ---- making ---- */
     walkCanvas.style.opacity = P < SEG.making[0] + .001 ? 1 : 0;
     const makingOn = P >= SEG.making[0] - .002 && P < SEG.gallery[1];
-    if (makingOn) drawMaking(m, dt);
+    if (makingOn && makingCanvas.style.visibility !== 'hidden') drawMaking(m, dt);
 
     /* ---- gallery camera: focus point (strip px) and zoom ---- */
-    const inGal = P >= SEG.gallery[0] && P < SEG.rise[1];
+    const inGal = (P >= SEG.gallery[0] && P < SEG.rise[1]) || (riseT > 0 && riseT < 1);
     galEl.style.visibility = inGal ? 'visible' : 'hidden';
     let fx, fy, z = 1, courtX = 0, courtS = 1;
     if (inGal) {
@@ -272,12 +286,14 @@ export function createWorld({ mobile, meta }) {
         fx = lerp(fx, px, lean); fy = lerp(fy, py, lean); z = lerp(z, zl, lean);
       }
       const tx = W / 2 - fx * z, ty = H / 2 - fy * z;
-      gal.strip.style.transform = `translate3d(${tx}px,${ty}px,0) scale(${z})`;
+      // size the strip itself rather than scaling it: images are drawn at their real size, sharp at any zoom
+      gal.strip.style.height = H * z + 'px'; gal.strip.style.fontSize = H * z / 100 + 'px';
+      gal.strip.style.transform = `translate3d(${tx}px,${ty}px,0)`;
       // the courtyard behind the arch: further away, so it shrinks and slides less
       const holeSX = tx + hcx * z, holeSY = ty + hcy * z;
-      courtS = 1 / (1 + dolly * .18);
+      courtS = 1 / (1 + dolly * .1);
       courtX = (holeSX - W / 2) * .55;
-      makingCanvas.style.transform = `translate3d(${courtX}px,${(holeSY - H / 2) * .5 * back}px,0) scale(${courtS / 1.3})`;
+      makingCanvas.style.transform = `translate3d(${courtX}px,${(holeSY - H / 2) * .25 * back}px,0) scale(${courtS / 1.3})`;
       makingCanvas.style.visibility = tx + (OPEN + 1) * bw * z > -40 ? 'visible' : 'hidden';
       // captions while resting at a wedding
       const k = Math.round(stepT), rest = 1 - Math.abs(stepT - k) * 2, ex = EXHIBITS[k - 1];
@@ -292,7 +308,7 @@ export function createWorld({ mobile, meta }) {
     makingCanvas.style.opacity = makingOn ? 1 : 0;
 
     /* ---- the whip up into the sky ---- */
-    const w = smooth(at('letter', .86), at('rise', .14), P);
+    const w = smooth(0, .16, riseT);
     const lift = ease2(w), bl = Math.sin(w * Math.PI) * (mobile ? 40 : 70);
     blur.setAttribute('stdDeviation', `0 ${bl.toFixed(1)}`);
     galEl.style.transform = w > 0 ? `translate3d(0,${lift * 125}%,0)` : '';
@@ -303,17 +319,18 @@ export function createWorld({ mobile, meta }) {
       earthCanvas.style.transform = w < 1 ? `translate3d(0,${(lift - 1) * 125}%,0)` : '';
       earthCanvas.style.filter = bl > .5 ? 'url(#vblur)' : 'none';
       // climb: palace -> clouds -> India -> the region
-      const climb = ease2(smooth(.14, 1, r));
+      const climb = ease2(smooth(.16, 1, riseT));
       const Vend = mobile ? 26 : 16;
       const z1 = Math.log(FOOT0(W, H)), z2 = Math.log(Vend);
       const fin = Math.min(80, 54 * (W / H) / .92);                 // the whole region, kept inside the imagery
       const mz = ease2(smooth(0, .7, mp));
-      const Z = P < SEG.map[0] ? lerp(z1, z2, climb) : lerp(z2, Math.log(fin), mz);
+      const Z = riseT < 1 || P < SEG.map[0] ? lerp(z1, z2, climb) : lerp(z2, Math.log(fin), mz);
       const cA = mobile ? [79, 18] : [84, 18.5];
       const cen = [lerp(RISE[0], cA[0], mz), lerp(RISE[1], cA[1], mz)];
       drawEarth(Z, cen, smooth(.25, .9, mp), dt);
     }
     if (fade) fade.style.opacity = smooth(.9, 1, mp);
+    return { lock, land };
   };
 }
 /* the palace photo is FOOT degrees wide; start with it covering the screen */

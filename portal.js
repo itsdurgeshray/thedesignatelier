@@ -72,7 +72,9 @@ export function createPortal(canvas, { scenes, doors, sky, title, mobile, onAsse
   function rest(i) {
     if (i === 0) {
       const fw = Math.max(W, H * (W < 761 ? .62 : .74) * 16 / 9), fh = fw * 9 / 16;
-      return { x: (W - fw) / 2, y: H - fh, w: fw, h: fh };
+      // on wide screens let the steps run off the bottom, so the sky above the roofline stays open
+      const lift = W < 761 ? 0 : Math.min(fh * .09, Math.max(0, fh - H) * .9);
+      return { x: (W - fw) / 2, y: H - fh + lift, w: fw, h: fh };
     }
     const fw = Math.max(W, H * 16 / 9), fh = fw * 9 / 16;
     return { x: (W - fw) / 2, y: (H - fh) / 2, w: fw, h: fh };
@@ -104,6 +106,7 @@ export function createPortal(canvas, { scenes, doors, sky, title, mobile, onAsse
     const O = L.outer;
     O.material.uniforms.map.value = S[k].tex;
     place(O, mapX(R.x), mapY(R.y), R.w * s, R.h * s);
+    const vis = [{ i: k, x: mapX(R.x), y: mapY(R.y), w: R.w * s, h: R.h * s, rw: R.w, clip: null, b: 1, a: 1 - smooth(.93, 1, p) }];
     O.material.uniforms.uAlpha.value = 1 - smooth(.93, 1, p);
     O.material.uniforms.uBright.value = 1;
 
@@ -118,6 +121,7 @@ export function createPortal(canvas, { scenes, doors, sky, title, mobile, onAsse
       const x = anchorX + (Rj.x - W / 2) * sc, y = anchorY + (Rj.y - H / 2) * sc, w = Rj.w * sc, h = Rj.h * sc;
       m.material.uniforms.map.value = S[idx].tex;
       place(m, x, y, w, h);
+      vis.push({ i: idx, x, y, w, h, rw: Rj.w, clip: [prevHole.x / dpr, prevHole.y / dpr, prevHole.z / dpr, prevHole.w / dpr], b: bright, a: 1 });
       m.material.uniforms.uBright.value = bright;
       m.material.uniforms.uAlpha.value = 1;
       m.material.uniforms.uClip.value.copy(prevHole);
@@ -147,14 +151,14 @@ export function createPortal(canvas, { scenes, doors, sky, title, mobile, onAsse
       const sk = 1 + (s - 1) * .08;
       sky.style.transform = `translate3d(${(ax - hole.cx) * .08}px, ${(ay - hole.cy) * .3}px, 0) scale(${sk})`;
       sky.style.opacity = 1;
-      const tx = mapX(R.x + .5 * R.w), ty = mapY(R.y + (W < 761 ? .1 : .2) * R.h);
+      const tx = mapX(R.x + .5 * R.w), ty = mapY(W < 761 ? R.y + .1 * R.h : (64 + R.y + .263 * R.h) / 2);   // centred in the sky between header and roofline
       title.style.transform = `translate3d(${tx}px, ${ty}px, 0) translate(-50%, -50%) scale(${s / s0})`;
       title.style.opacity = 1 - smooth(1.04, 1.5, s);
     } else { sky.style.opacity = 0; title.style.opacity = 0; }
 
     Object.values(L).forEach(m => (m.material.uniforms.uTime.value = time));
     renderer.render(scene, cam);
-    return { k, zooming, local, p, s };
+    return { k, zooming, local, p, s, vis };
   }
 
   resize();

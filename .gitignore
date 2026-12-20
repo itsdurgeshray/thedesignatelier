@@ -5,9 +5,7 @@ out
 *.tsbuildinfo
 next-env.d.ts
 
-# Machille is licensed for PERSONAL USE ONLY (Grezline Studio).
-# Kept out of the repo until a commercial licence is purchased.
-fonts/
+# Machille is licensed for PERSONAL USE ONLY (Grezline Studio): buy a commercial licence before launch.
 assets-raw/
 
 # local-only
